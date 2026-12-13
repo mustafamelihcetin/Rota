@@ -1,0 +1,100 @@
+<Window x:Class="Rota.AddWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="680" Height="720" MinWidth="520" MinHeight="520" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Icon="Assets/rota.ico">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" GlassFrameThickness="-1" UseAeroCaptionButtons="True" ResizeBorderThickness="6" />
+    </WindowChrome.WindowChrome>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="Heading" Margin="20,0,0,0" VerticalAlignment="Center" FontSize="13" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,4,24,16">
+                <TextBlock x:Name="PasteLabel" Style="{StaticResource SectionTitle}" />
+                <TextBlock x:Name="PasteHelp" Style="{StaticResource Caption}" Margin="0,-6,0,10" TextWrapping="Wrap" TextTrimming="None" />
+                <TextBox x:Name="Paste" Height="96" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button x:Name="ReadButton" Padding="14,5" Click="OnRead" />
+                    <ProgressBar x:Name="Busy" Width="80" Height="4" IsIndeterminate="True" Margin="12,0,0,0" Visibility="Collapsed" />
+                    <TextBlock x:Name="ReadStatus" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Border x:Name="DupBar" Style="{StaticResource InfoBar}" Margin="0,18,0,0" Visibility="Collapsed"
+                        Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                    <DockPanel>
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Margin="0,0,12,0" VerticalAlignment="Top" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                        <TextBlock x:Name="DupText" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+
+                <TextBlock x:Name="DetailsLabel" Style="{StaticResource SectionTitle}" Margin="0,22,0,10" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,0,12">
+                        <Label x:Name="LCompany" Target="{Binding ElementName=Company}" Padding="0,0,0,4" FontSize="12" />
+                        <TextBox x:Name="Company" TextChanged="OnCompanyChanged" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,0,12">
+                        <Label x:Name="LRole" Target="{Binding ElementName=Role}" Padding="0,0,0,4" FontSize="12" />
+                        <TextBox x:Name="Role" TextChanged="OnCompanyChanged" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Margin="0,0,0,12">
+                        <Label x:Name="LLocation" Target="{Binding ElementName=Location}" Padding="0,0,0,4" FontSize="12" />
+                        <TextBox x:Name="Location" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                        <Label x:Name="LMode" Target="{Binding ElementName=Mode}" Padding="0,0,0,4" FontSize="12" />
+                        <ComboBox x:Name="Mode" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Margin="0,0,0,12">
+                        <Label x:Name="LSource" Target="{Binding ElementName=SourceBox}" Padding="0,0,0,4" FontSize="12" />
+                        <ComboBox x:Name="SourceBox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+                        <Label x:Name="LDeadline" Target="{Binding ElementName=Deadline}" Padding="0,0,0,4" FontSize="12" />
+                        <DatePicker x:Name="Deadline" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="3" Grid.ColumnSpan="3">
+                        <Label x:Name="LUrl" Target="{Binding ElementName=Url}" Padding="0,0,0,4" FontSize="12" />
+                        <TextBox x:Name="Url" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel x:Name="SkillsPanel" Margin="0,18,0,0" Visibility="Collapsed">
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock x:Name="FitText" DockPanel.Dock="Right" FontSize="13" FontWeight="SemiBold" />
+                        <TextBlock x:Name="SkillsLabel" FontSize="14" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <WrapPanel x:Name="SkillChips" />
+                    <TextBlock x:Name="MissingText" Style="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <CheckBox x:Name="AppliedToday" Margin="0,18,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Padding="24,14" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource LayerFillColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="SaveButton" Style="{StaticResource AccentButtonStyle}" Padding="20,6" IsDefault="False" Click="OnSave" />
+                <Button x:Name="CancelButton" Padding="20,6" Margin="8,0,0,0" IsCancel="True" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,4 +1,4 @@
-# Rota — Ürün ve Mimari Plan
+﻿# Rota — Ürün ve Mimari Plan
 
 > Yerel çalışan, gizli, akıllı iş başvuru takipçisi. Windows, .NET 10 WPF.
 > Kişisel veri hiçbir zaman repoya girmez; tüm veri `%LOCALAPPDATA%\Rota` altında durur.
@@ -56,7 +56,7 @@ src/Rota           WPF arayüz (Fluent, ThemeMode=System), depolama, dosya/Word 
 tests/Rota.Tests   Yalnız uydurma örnek verilerle testler
 ```
 
-- **Depolama:** SQLite (`Microsoft.Data.Sqlite`) → `%LOCALAPPDATA%\Rota\rota.db`; belgeler `%LOCALAPPDATA%\Rota\files\<id>\` (kullanıcı başka bir klasör seçebilir).
+- **Depolama:** tek JSON dosyası `%LOCALAPPDATA%\Rota\rota.json` (atomik yazma, 14 günlük günlük yedek; bu ölçek için SQLite gereksiz); belgeler `%LOCALAPPDATA%\Rota\files\<şirket-pozisyon>\`.
 - **Yedek:** tek tık dışa aktarma (zip); otomatik günlük yerel yedek.
 - **Bildirim:** Windows bildirimi; uygulama kapalıyken isteğe bağlı tepside çalışma.
 - **Yerelleştirme:** EN/TR, Hangar'daki `T(en, tr)` deseni.
@@ -73,11 +73,11 @@ tests/Rota.Tests   Yalnız uydurma örnek verilerle testler
 | Sürüm | İçerik |
 |---|---|
 | 0.1 | Tasarım iskeleti: başlık çubuğu, Bugün / Pano / Liste görünümleri, kart ve rozet dili, ikon, uydurma demo verisi |
-| 0.2 | Veri modeli + SQLite, ekleme/düzenleme, aşama geçmişi, başvuru klasörleri, eski veriden içe aktarma |
-| 0.3 | Takip motoru + Bugün ekranı + Windows bildirimleri |
-| 0.4 | Akıllı ekleme (JSON-LD), ilan arşivi, tekrar uyarısı |
-| 0.5 | Huni analitiği + haftalık ritim |
-| 0.6 | Uyum skoru (CV ↔ ilan) |
+| 0.2 | ✅ Hepsi 0.2.0'da: JSON kayıt, ilk açılış karşılaması + ayrı örnek mod, **akıllı ekleme** (bağlantı/metin → alanlar dolu), **ilan arşivi**, **tekrar uyarısı**, Bugün ekranındaki eylemlerin gerçekten çalışması (Tamam/Ertele/aşama değiştir), **takip mesajı taslağı** (TR/EN şablon, ilana göre doldurulmuş), eski veriden içe aktarma |
+| 0.3 | ✅ **Uyum skoru** (CV ↔ ilan, eksik anahtar kelimeler), CV sürümleri, başvuru klasörleri + Word → PDF, Windows bildirimleri |
+| 0.4 | ✅ **Kişisel öğrenme** (kendi yanıt sürelerine göre takip günleri), huni analitiği, "ne işe yarıyor" içgörüleri (kaynak/CV sürümü başına yanıt oranı), haftalık ritim |
+| 0.5 | ✅ **Görüşme hazırlığı** (ilandan olası sorular, şirket notları, sorulacak sorular), teklif karşılaştırma |
+| 0.6 | ✅ E-posta sürükle-bırak ile durum algılama |
 | 0.7 | E-posta sürükle-bırak, isteğe bağlı yerel yapay zekâ |
 | 1.0 | Cilalama, yedek, kurulum, Microsoft Store ("Rota – Job Tracker") |
 

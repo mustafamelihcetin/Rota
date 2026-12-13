@@ -1,35 +1,42 @@
 ﻿using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Rota.Core;
+using static Rota.Ui;
 
 namespace Rota;
 
 public partial class MainWindow : Window
 {
-    private static readonly bool Turkish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr";
-    private static string T(string en, string tr) => Turkish ? tr : en;
+    private readonly State _s;
 
-    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
-    private readonly List<JobApplication> _apps;
-
-    public MainWindow()
+    internal MainWindow(State state, string? view)
     {
+        _s = state;
         InitializeComponent();
-        // 0.1 is a design shell: it shows made-up sample data. Real storage arrives in 0.2.
-        _apps = SampleData.Create(_today);
         ApplyTexts();
+        _s.Changed += Render;
         Render();
-
-        // Opens a given view directly (used for screenshots): Rota.exe --view board|list
-        var args = Environment.GetCommandLineArgs();
-        var i = Array.IndexOf(args, "--view");
-        if (i > 0 && i + 1 < args.Length)
+        switch (view)
         {
-            if (args[i + 1] == "board") BoardTab.IsChecked = true;
-            else if (args[i + 1] == "list") ListTab.IsChecked = true;
+            case "board": BoardTab.IsChecked = true; break;
+            case "list": ListTab.IsChecked = true; break;
+            case "insights": InsightsTab.IsChecked = true; break;
         }
+        PreviewKeyDown += OnKeys;
+
+        // Screenshot helpers: --open <company> [tab] opens an application, --add opens the add dialog.
+        var args = Environment.GetCommandLineArgs();
+        var oi = Array.IndexOf(args, "--open");
+        ContentRendered += (_, _) =>
+        {
+            if (oi > 0 && oi + 1 < args.Length && _s.Apps.FirstOrDefault(a => a.Company.StartsWith(args[oi + 1], StringComparison.OrdinalIgnoreCase)) is { } app)
+                Open(app, oi + 2 < args.Length && int.TryParse(args[oi + 2], out var t) ? t : 0);
+            else if (args.Contains("--add")) OnAdd(this, new RoutedEventArgs());
+        };
     }
 
     private void ApplyTexts()
@@ -37,218 +44,439 @@ public partial class MainWindow : Window
         TodayTab.Content = T("Today", "Bugün");
         BoardTab.Content = T("Board", "Pano");
         ListTab.Content = T("List", "Liste");
-        SearchHint.Text = T("Search", "Ara");
+        InsightsTab.Content = T("Insights", "İçgörüler");
+        TodayTab.ToolTip = "Ctrl+1"; BoardTab.ToolTip = "Ctrl+2"; ListTab.ToolTip = "Ctrl+3"; InsightsTab.ToolTip = "Ctrl+4";
+        SearchHint.Text = T("Search  (Ctrl+F)", "Ara  (Ctrl+F)");
+        AutomationSet(Search, T("Search applications", "Başvurularda ara"));
         AddLabel.Text = T("Add", "Ekle");
-        AddButton.ToolTip = T("Paste a job link or text (coming in 0.2)", "İlan bağlantısı ya da metni yapıştır (0.2'de)");
+        AddButton.ToolTip = T("Add an application (Ctrl+N)", "Başvuru ekle (Ctrl+N)");
+        AutomationSet(AddButton, T("Add application", "Başvuru ekle"));
+        SettingsButton.ToolTip = T("Settings and CVs", "Ayarlar ve CV'ler");
+        AutomationSet(SettingsButton, T("Settings", "Ayarlar"));
+
+        DemoText.Text = T("You're looking at sample data. Nothing here is saved, and it never mixes with your own applications.",
+                          "Örnek verilere bakıyorsun. Burada hiçbir şey kaydedilmez ve kendi başvurularına asla karışmaz.");
+        DemoExit.Content = T("Leave sample mode", "Örnek moddan çık");
+
+        WelcomeTitle.Text = T("Welcome to Rota", "Rota'ya hoş geldin");
+        WelcomeText.Text = T("Keep your whole job search in one calm place. Rota tells you what to do next — when to follow up, what to prepare, which postings fit you best.",
+                             "Tüm iş arayışını tek ve sakin bir yerde tut. Rota sıradaki adımı söyler: ne zaman takip edeceğini, neye hazırlanacağını, hangi ilanın sana en uygun olduğunu.");
+        WelcomeAdd.Content = T("Add your first application", "İlk başvurunu ekle");
+        WelcomeDemo.Content = T("Try with sample data", "Örnek veriyle dene");
+        WelcomeImport.Content = T("Import from Başvuru Takip", "Başvuru Takip'ten içe aktar");
+        WelcomePrivacy.Text = T("Your data stays on this computer. No account, no cloud, no tracking.",
+                                "Verilerin yalnız bu bilgisayarda kalır. Hesap yok, bulut yok, takip yok.");
+        WelcomeTiles.Children.Clear();
+        WelcomeTiles.Children.Add(Tile("", T("Paste a link", "Bağlantıyı yapıştır"), T("Company, role, location and deadline fill themselves in.", "Şirket, pozisyon, konum ve son tarih kendiliğinden dolar.")));
+        WelcomeTiles.Children.Add(Tile("", T("Never miss a follow-up", "Takibi kaçırma"), T("Reminders timed from real reply data — and later from yours.", "Gerçek yanıt verilerine, zamanla da seninkilere göre zamanlanmış hatırlatmalar.")));
+        WelcomeTiles.Children.Add(Tile("", T("See what works", "Neyin işe yaradığını gör"), T("Fit scores, missing keywords and which channels get replies.", "Uyum skoru, eksik anahtar kelimeler ve hangi kanalın yanıt aldığı.")));
+
         HRole.Text = T("Company / role", "Şirket / pozisyon");
         HStage.Text = T("Stage", "Aşama");
         HSource.Text = T("Source", "Kaynak");
         HApplied.Text = T("Applied", "Başvuru");
         HFit.Text = T("Fit", "Uyum");
         HNext.Text = T("Next step", "Sonraki adım");
+
+        InsightsTitle.Text = T("Insights", "İçgörüler");
+        InsightsSub.Text = T("What's working, from your own history. Computed on this computer.", "Neyin işe yaradığı, kendi geçmişinden. Bu bilgisayarda hesaplanır.");
+        FunnelTitle.Text = T("Funnel", "Huni");
+        SourceTitle.Text = T("Reply rate by source", "Kaynağa göre yanıt oranı");
+        OffersTitle.Text = T("Offers side by side", "Teklifler yan yana");
+        AllClearTitle.Text = T("Nothing needs you today.", "Bugün seni bekleyen bir şey yok.");
+        AllClearText.Text = T("Rota will bring the next follow-up here when it's due.", "Sıradaki takip zamanı gelince Rota onu buraya getirir.");
     }
+
+    private static void AutomationSet(DependencyObject o, string name) => System.Windows.Automation.AutomationProperties.SetName(o, name);
+
+    private static Border Tile(string glyph, string title, string text)
+    {
+        var sp = new StackPanel();
+        sp.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 20, Foreground = Res("AccentTextFillColorPrimaryBrush", "#005FB8") });
+        sp.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
+        sp.Children.Add(new TextBlock { Text = text, FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Secondary });
+        var b = new Border { Child = sp, Padding = new Thickness(18, 16, 18, 16), Margin = new Thickness(6) };
+        b.SetResourceReference(StyleProperty, "Card");
+        return b;
+    }
+
+    // ───────────── Rendering ─────────────
 
     private void Render()
     {
-        var q = Search.Text.Trim();
-        var apps = _apps.Where(a => q.Length == 0
-            || a.Company.Contains(q, StringComparison.CurrentCultureIgnoreCase)
-            || a.Role.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
-        RenderToday(apps);
-        Columns.ItemsSource = BoardStages.Select(s => new ColumnVm(s, apps.Where(a => Group(a.Stage) == s).Select(Card).ToList())).ToList();
-        Rows.ItemsSource = apps.OrderBy(a => Order(a.Stage)).ThenByDescending(a => a.AppliedOn).Select(Card).ToList();
-    }
+        var empty = _s.Apps.Count == 0;
+        DemoBar.Visibility = _s.IsDemo ? Visibility.Visible : Visibility.Collapsed;
+        Tabs.Visibility = empty ? Visibility.Hidden : Visibility.Visible;
+        WelcomeImport.Visibility = File.Exists(LegacyImport.DefaultPath) ? Visibility.Visible : Visibility.Collapsed;
+        OnView(this, new RoutedEventArgs());
 
-    // ───────────── Today ─────────────
+        var q = Search.Text.Trim();
+        var apps = _s.Apps.Where(a => q.Length == 0
+            || a.Company.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+            || a.Role.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+            || a.Skills.Any(k => k.Contains(q, StringComparison.CurrentCultureIgnoreCase))).ToList();
+
+        RenderToday(apps);
+        Columns.ItemsSource = BoardStages.Select(st => new ColumnVm(st, apps.Where(a => Group(a.Stage) == st)
+            .OrderBy(a => _s.Next(a)?.Due ?? DateOnly.MaxValue).Select(Card).ToList())).ToList();
+        Rows.ItemsSource = apps.OrderBy(a => Order(a.Stage)).ThenByDescending(a => a.AppliedOn ?? a.Created).Select(Card).ToList();
+        RenderInsights();
+    }
 
     private void RenderToday(List<JobApplication> apps)
     {
+        var today = _s.Today;
         var hour = DateTime.Now.Hour;
         Greeting.Text = hour < 12 ? T("Good morning", "Günaydın") : hour < 18 ? T("Good afternoon", "İyi günler") : T("Good evening", "İyi akşamlar");
 
-        var steps = apps.Select(a => (App: a, Step: FollowUp.Next(a, _today))).Where(x => x.Step is not null)
-                        .Select(x => new AgendaItemVm(x.App, x.Step!, _today)).OrderBy(i => i.Due).ToList();
-        var weekEnd = _today.AddDays(7);
-        var groups = new List<AgendaGroupVm>
+        var items = apps.Select(a => (a, step: _s.Next(a))).Where(x => x.step is not null)
+                        .Select(x => new AgendaItem(x.a, x.step!, today)).OrderBy(i => i.Step.Due).ToList();
+        var weekEnd = today.AddDays(7);
+        var groups = new List<AgendaGroup>
         {
-            new(T("Overdue", "Gecikmiş"), steps.Where(s => s.Due < _today).ToList()),
-            new(T("Today", "Bugün"), steps.Where(s => s.Due == _today).ToList()),
-            new(T("This week", "Bu hafta"), steps.Where(s => s.Due > _today && s.Due <= weekEnd).ToList()),
+            new(T("Overdue", "Gecikmiş"), items.Where(s => s.Step.Due < today).ToList()),
+            new(T("Today", "Bugün"), items.Where(s => s.Step.Due == today).ToList()),
+            new(T("Coming up", "Yaklaşan"), items.Where(s => s.Step.Due > today && s.Step.Due <= weekEnd).ToList()),
+        }.Where(g => g.Items.Count > 0).ToList();
+        Agenda.ItemsSource = groups;
+        AllClear.Visibility = groups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var dueNow = items.Count(s => s.Step.Due <= today);
+        var interviews = apps.Count(a => a.Stage == Stage.Interview && a.InterviewOn >= today && a.InterviewOn <= weekEnd);
+        TodaySummary.Text = (dueNow, interviews) switch
+        {
+            (0, 0) => T("A quiet day. Good time to find one great posting.", "Sakin bir gün. Güzel bir ilan bulmak için iyi zaman."),
+            _ => T($"{Plural(dueNow, "thing needs", "things need")} you today · {Plural(interviews, "interview", "interviews")} this week",
+                   $"Bugün {dueNow} iş seni bekliyor · bu hafta {interviews} görüşme"),
         };
-        Agenda.ItemsSource = groups.Where(g => g.Items.Count > 0).ToList();
 
-        var dueNow = steps.Count(s => s.Due <= _today);
-        var interviews = apps.Count(a => a.Stage == Stage.Interview && a.InterviewOn >= _today && a.InterviewOn <= weekEnd);
-        TodaySummary.Text = T($"{dueNow} things need you today · {interviews} interviews this week",
-                              $"Bugün {dueNow} iş seni bekliyor · bu hafta {interviews} görüşme");
-
-        // Weekly rhythm (goal from settings later; 5 is the planned default).
-        const int goal = 5;
-        var monday = _today.AddDays(-(((int)_today.DayOfWeek + 6) % 7));
-        var done = apps.Count(a => a.AppliedOn >= monday);
-        WeekLabel.Text = T("This week", "Bu hafta");
+        var goal = Math.Max(1, _s.Current.Settings.WeeklyGoal);
+        var weekly = Insights.Weekly(apps, today);
+        var done = weekly[^1];
+        WeekLabel.Text = T("Applications this week", "Bu haftaki başvurular");
         WeekDone.Text = done.ToString(CultureInfo.CurrentCulture);
-        WeekGoal.Text = T($"/ {goal} applications", $"/ {goal} başvuru");
+        WeekGoal.Text = T($"of {goal}", $"/ {goal} hedef");
         WeekBar.Value = Math.Min(1.0, done / (double)goal);
-        WeekNote.Text = done >= goal ? T("Goal reached — quality over quantity from here.", "Hedef tamam — bundan sonrası nitelik.")
-                                     : T($"{goal - done} more, each one tailored.", $"{goal - done} tane daha, her biri özenle.");
+        WeekNote.Text = done >= goal ? T("Goal reached. From here, only the postings that really fit.", "Hedef tamam. Bundan sonra yalnız gerçekten uyan ilanlar.")
+                                     : T($"{goal - done} to go — each one tailored beats ten rushed.", $"{goal - done} tane kaldı — özenli bir başvuru, aceleyle yapılmış ondan iyidir.");
+        var max = Math.Max(goal, weekly.Max());
+        WeekBars.ItemsSource = weekly.Select((c, i) => new
+        {
+            Height = Math.Max(2.0, 52.0 * c / max),
+            Fill = i == weekly.Length - 1 ? Res("AccentFillColorDefaultBrush", "#005FB8") : Res("ControlStrongFillColorDefaultBrush", "#8A8A8A"),
+            Tip = (i == weekly.Length - 1 ? T("This week", "Bu hafta") : T($"{weekly.Length - 1 - i} weeks ago", $"{weekly.Length - 1 - i} hafta önce")) + $": {c}",
+        }).ToList();
 
-        var sent = apps.Where(a => a.Stage != Stage.Saved).ToList();
-        var answered = sent.Count(a => a.Stage is Stage.Interview or Stage.Offer or Stage.Rejected);
-        RateLabel.Text = T("Response rate", "Yanıt oranı");
-        RateValue.Text = sent.Count == 0 ? "—" : $"%{Math.Round(100.0 * answered / sent.Count)}";
-        RateNote.Text = T($"{answered} of {sent.Count} applications", $"{sent.Count} başvurudan {answered}");
-        WaitLabel.Text = T("Typical reply", "Ortalama yanıt");
-        WaitValue.Text = T("7 days", "7 gün");
-        WaitNote.Text = T("median, last 90 days", "ortanca, son 90 gün");
+        var f = Insights.FunnelOf(apps);
+        RateLabel.Text = T("Reply rate", "Yanıt oranı");
+        RateValue.Text = f.Applied == 0 ? "—" : $"%{Math.Round(100.0 * f.Responded / f.Applied)}";
+        RateNote.Text = T($"{f.Responded} of {f.Applied} sent", $"{f.Applied} başvurudan {f.Responded}");
+        var replies = Insights.ReplyDays(apps);
+        WaitLabel.Text = T("Typical reply", "Tipik yanıt süresi");
+        var med = Insights.Median(replies);
+        WaitValue.Text = med is { } m ? T($"{m} days", $"{m} gün") : "—";
+        WaitNote.Text = replies.Count >= Insights.MinSamples
+            ? T($"Follow-ups tuned to you: day {_s.ColdGap}", $"Takipler sana göre: {_s.ColdGap}. gün")
+            : T($"Learning from your replies ({replies.Count}/{Insights.MinSamples})", $"Yanıtlarından öğreniyor ({replies.Count}/{Insights.MinSamples})");
     }
 
-    // ───────────── Board / List ─────────────
+    private static string Plural(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
+
+    private void RenderInsights()
+    {
+        var apps = _s.Apps;
+        Findings.ItemsSource = Insights.Findings(apps, Turkish);
+
+        var f = Insights.FunnelOf(apps);
+        FunnelBars.Items.Clear();
+        foreach (var (label, value, brush) in new[]
+                 {
+                     (T("Tracked", "Takip edilen"), f.Saved, StageBrush(Stage.Saved)), (T("Sent", "Gönderilen"), f.Applied, StageBrush(Stage.Applied)),
+                     (T("Got a reply", "Yanıt alan"), f.Responded, StageBrush(Stage.Applied)), (T("Interview", "Görüşme"), f.Interview, StageBrush(Stage.Interview)),
+                     (T("Offer", "Teklif"), f.Offer, StageBrush(Stage.Offer)),
+                 })
+            FunnelBars.Items.Add(Bar(label, value.ToString(CultureInfo.CurrentCulture), f.Saved == 0 ? 0 : value / (double)f.Saved, brush));
+
+        SourceBars.Items.Clear();
+        var rates = Insights.RatesBy(apps, a => a.Source.ToString());
+        if (rates.Count == 0) SourceBars.Items.Add(new TextBlock { Text = T("No sent applications yet.", "Henüz gönderilmiş başvuru yok."), Foreground = Secondary, FontSize = 12 });
+        foreach (var r in rates)
+            SourceBars.Items.Add(Bar(Insights.SourceName(r.Key, Turkish), $"%{r.ResponseRate * 100:0}  ·  {r.Responded}/{r.Sent}", r.ResponseRate, Res("AccentFillColorDefaultBrush", "#005FB8")));
+
+        var offers = apps.Where(a => a.Stage == Stage.Offer).ToList();
+        OffersEmpty.Text = T("When you get offers, they appear here side by side — salary, mode, location and fit.", "Teklif aldığında burada yan yana görünür: maaş, çalışma şekli, konum ve uyum.");
+        OffersEmpty.Visibility = offers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Offers.Items.Clear();
+        foreach (var o in offers)
+        {
+            var sp = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
+            sp.Children.Add(new TextBlock { Text = o.Company, FontSize = 16, FontWeight = FontWeights.SemiBold });
+            sp.Children.Add(new TextBlock { Text = o.Role, FontSize = 12, Foreground = Secondary, Margin = new Thickness(0, 0, 0, 10) });
+            foreach (var (k, v) in new[] { (T("Salary", "Maaş"), o.Salary.Length > 0 ? o.Salary : "—"), (T("Mode", "Çalışma"), ModeText(o.WorkMode)),
+                                           (T("Location", "Konum"), o.Location.Length > 0 ? o.Location : "—"), (T("Fit", "Uyum"), o.Fit is { } ft ? $"%{ft}" : "—") })
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                row.Children.Add(new TextBlock { Text = k, Width = 80, FontSize = 13, Foreground = Secondary });
+                row.Children.Add(new TextBlock { Text = v, FontSize = 13 });
+                sp.Children.Add(row);
+            }
+            Offers.Items.Add(sp);
+        }
+    }
+
+    private static Grid Bar(string label, string value, double ratio, Brush fill)
+    {
+        var g = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var head = new DockPanel();
+        var v = new TextBlock { Text = value, FontSize = 12, Foreground = Secondary };
+        DockPanel.SetDock(v, Dock.Right);
+        head.Children.Add(v);
+        head.Children.Add(new TextBlock { Text = label, FontSize = 13 });
+        g.Children.Add(head);
+        var track = new Grid { Height = 6, Margin = new Thickness(0, 5, 0, 0) };
+        track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.001, ratio), GridUnitType.Star) });
+        track.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0.001, 1 - ratio), GridUnitType.Star) });
+        var bg = new Border { CornerRadius = new CornerRadius(3) };
+        bg.SetResourceReference(Border.BackgroundProperty, "SubtleFillColorSecondaryBrush");
+        Grid.SetColumnSpan(bg, 2);
+        track.Children.Add(bg);
+        track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = fill });
+        Grid.SetRow(track, 1);
+        g.Children.Add(track);
+        return g;
+    }
+
+    // ───────────── Board / list helpers ─────────────
 
     private static readonly Stage[] BoardStages = [Stage.Saved, Stage.Applied, Stage.Interview, Stage.Offer, Stage.Rejected];
     private static Stage Group(Stage s) => s is Stage.Silent or Stage.Withdrawn ? Stage.Rejected : s;
     private static int Order(Stage s) => Array.IndexOf(BoardStages, Group(s));
+    private CardVm Card(JobApplication a) => new(a, _s.Next(a), _s.Today);
 
-    private CardVm Card(JobApplication a) => new(a, FollowUp.Next(a, _today), _today);
+    // ───────────── Events ─────────────
 
     private void OnView(object sender, RoutedEventArgs e)
     {
-        if (TodayView is null) return;
-        TodayView.Visibility = TodayTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        BoardView.Visibility = BoardTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ListPane.Visibility = ListTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (TodayView is null || _s is null) return;
+        var welcome = _s.Apps.Count == 0;
+        WelcomeView.Visibility = welcome ? Visibility.Visible : Visibility.Collapsed;
+        TodayView.Visibility = !welcome && TodayTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        BoardView.Visibility = !welcome && BoardTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ListPane.Visibility = !welcome && ListTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        InsightsView.Visibility = !welcome && InsightsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnKeys(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control) return;
+        RadioButton? tab = e.Key switch { Key.D1 => TodayTab, Key.D2 => BoardTab, Key.D3 => ListTab, Key.D4 => InsightsTab, _ => null };
+        if (tab is null || _s.Apps.Count == 0) return;
+        tab.IsChecked = true; tab.Focus(); e.Handled = true;
     }
 
     private void OnSearch(object sender, TextChangedEventArgs e)
     {
         SearchHint.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (_apps is not null) Render();
+        if (_s is not null) Render();
     }
 
-    private void OnAdd(object sender, RoutedEventArgs e) => Search.Focus();
+    private void OnFind(object sender, ExecutedRoutedEventArgs e) { Search.Focus(); Search.SelectAll(); }
 
-    // ───────────── Shared presentation ─────────────
-
-    // Theme brush for plain captions; bound brushes must never be null or the text disappears.
-    internal static Brush Muted => (Brush)Application.Current.FindResource("TextFillColorSecondaryBrush");
-
-    internal static Brush Hex(string hex) { var b = (SolidColorBrush)new BrushConverter().ConvertFrom(hex)!; b.Freeze(); return b; }
-    internal static Brush Tint(string hex) { var c = (Color)ColorConverter.ConvertFromString(hex); var b = new SolidColorBrush(Color.FromArgb(38, c.R, c.G, c.B)); b.Freeze(); return b; }
-
-    internal static string StageColor(Stage s) => s switch
+    private void OnAdd(object sender, RoutedEventArgs e)
     {
-        Stage.Saved => "#8C8C99", Stage.Applied => "#5B9BFF", Stage.Interview => "#FFB85C",
-        Stage.Offer => "#3FBF8A", Stage.Rejected => "#E5605A", _ => "#7A7A86",
-    };
-
-    internal static string StageText(Stage s) => s switch
-    {
-        Stage.Saved => T("Saved", "Kaydedildi"), Stage.Applied => T("Applied", "Başvuruldu"), Stage.Interview => T("Interview", "Görüşme"),
-        Stage.Offer => T("Offer", "Teklif"), Stage.Rejected => T("Closed", "Kapandı"), Stage.Withdrawn => T("Withdrawn", "Vazgeçildi"),
-        _ => T("Silent", "Sessiz"),
-    };
-
-    internal static string SourceText(Source s) => s switch
-    {
-        Source.LinkedIn => "LinkedIn", Source.KariyerNet => "Kariyer.net", Source.Referral => T("Referral", "Referans"),
-        Source.CompanySite => T("Company site", "Şirket sitesi"), _ => T("Other", "Diğer"),
-    };
-
-    internal static string StepText(NextKind k) => k switch
-    {
-        NextKind.ApplyBeforeDeadline => T("Apply", "Başvur"),
-        NextKind.FollowUp => T("Follow up", "Takip et"),
-        NextKind.ThankYou => T("Send a thank-you", "Teşekkür yaz"),
-        NextKind.ConsiderSilent => T("Move to Silent?", "Sessiz'e taşı?"),
-        NextKind.Prepare => T("Prepare", "Hazırlan"),
-        _ => T("Reply to offer", "Teklife yanıt ver"),
-    };
-
-    internal static string Relative(DateOnly d, DateOnly today)
-    {
-        var n = d.DayNumber - today.DayNumber;
-        return n switch
-        {
-            0 => T("today", "bugün"), 1 => T("tomorrow", "yarın"), -1 => T("yesterday", "dün"),
-            < 0 => T($"{-n} days late", $"{-n} gün gecikti"),
-            _ => T($"in {n} days", $"{n} gün sonra"),
-        };
+        var w = new AddWindow(_s) { Owner = this };
+        if (w.ShowDialog() == true && w.Result is { } a) Open(a);
     }
 
-    public sealed record AgendaGroupVm(string Title, List<AgendaItemVm> Items);
+    private void OnSettings(object sender, RoutedEventArgs e) => new SettingsWindow(_s) { Owner = this }.ShowDialog();
 
-    public sealed class AgendaItemVm
+    private void OnDemo(object sender, RoutedEventArgs e) { _s.EnterDemo(); Render(); }
+    private void OnExitDemo(object sender, RoutedEventArgs e) => _s.ExitDemo();
+
+    private void OnImportLegacy(object sender, RoutedEventArgs e) => SettingsWindow.ImportLegacy(_s, this);
+
+    private void Open(JobApplication a, int tab = 0) => new DetailWindow(_s, a, tab) { Owner = this }.ShowDialog();
+
+    private void OnCardOpen(object sender, RoutedEventArgs e) { if (((FrameworkElement)sender).Tag is JobApplication a) Open(a); }
+
+    private void OnAgendaOpen(object sender, RoutedEventArgs e)
     {
-        public AgendaItemVm(JobApplication a, NextStep s, DateOnly today)
+        if (((FrameworkElement)sender).Tag is AgendaItem i) Open(i.App, i.Step.Kind == NextKind.Prepare ? 2 : 0);
+    }
+
+    /// <summary>The row's main action: drafts a message, opens prep, or does the step.</summary>
+    private void OnAgendaPrimary(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is not AgendaItem i) return;
+        switch (i.Step.Kind)
         {
-            Due = s.Due;
-            Company = $"{a.Company} — {a.Role}";
+            case NextKind.FollowUp or NextKind.ThankYou or NextKind.RespondToOffer: Open(i.App, 3); break;
+            case NextKind.Prepare: Open(i.App, 2); break;
+            default: FollowUp.Complete(i.App, i.Step.Kind, _s.Today); _s.Save(); break;
+        }
+    }
+
+    private void OnAgendaSnooze(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is not AgendaItem i) return;
+        FollowUp.Snooze(i.App, _s.Today); _s.Save();
+    }
+
+    private void OnAgendaDone(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is not AgendaItem i) return;
+        FollowUp.Complete(i.App, i.Step.Kind, _s.Today);
+        if (i.Step.Kind == NextKind.Prepare || i.Step.Kind == NextKind.RespondToOffer) FollowUp.Snooze(i.App, _s.Today, 1);
+        _s.Save();
+    }
+
+    // Context menu on board cards: move to any stage (keyboard-accessible alternative to drag and drop).
+    private void OnCardMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = (ContextMenu)sender;
+        if (menu.Tag is not JobApplication a) return;
+        menu.Items.Clear();
+        foreach (var st in Enum.GetValues<Stage>())
+        {
+            var mi = new MenuItem { Header = StageText(st), IsChecked = a.Stage == st };
+            mi.Click += (_, _) => { a.MoveTo(st, _s.Today); _s.Save(); };
+            menu.Items.Add(mi);
+        }
+    }
+
+    private Point _dragStart;
+    private void OnCardDrag(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) { _dragStart = e.GetPosition(this); return; }
+        var p = e.GetPosition(this);
+        if (Math.Abs(p.X - _dragStart.X) < 8 && Math.Abs(p.Y - _dragStart.Y) < 8) return;
+        if (((FrameworkElement)sender).Tag is JobApplication a)
+            DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(typeof(JobApplication), a), DragDropEffects.Move);
+    }
+
+    private void OnColumnDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(typeof(JobApplication)) is JobApplication a && ((FrameworkElement)sender).Tag is Stage st && Group(a.Stage) != st)
+        {
+            a.MoveTo(st, _s.Today); _s.Save();
+        }
+        e.Handled = true;
+    }
+
+    // Dropping an .eml file anywhere reads it locally and suggests a status change.
+    private void OnFileDragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(typeof(JobApplication))) return;
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnFileDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        foreach (var f in files.Where(f => f.EndsWith(".eml", StringComparison.OrdinalIgnoreCase)))
+            new EmailWindow(_s, File.ReadAllText(f)) { Owner = this }.ShowDialog();
+    }
+
+    // ───────────── View models ─────────────
+
+    public sealed record AgendaGroup(string Title, List<AgendaItem> Items)
+    {
+        public string Count => Items.Count.ToString(CultureInfo.CurrentCulture);
+    }
+
+    public sealed class AgendaItem
+    {
+        public AgendaItem(JobApplication a, NextStep s, DateOnly today)
+        {
+            App = a; Step = s;
+            var late = s.Due < today;
+            Accent = late ? Critical : s.Kind is NextKind.Prepare or NextKind.ThankYou or NextKind.RespondToOffer ? Caution : Res("AccentTextFillColorPrimaryBrush", "#005FB8");
+            Tint = Ui.Tint(Accent, 40);
+            WhenBrush = late ? Critical : Secondary;
+            Glyph = Ui.Glyph(s.Kind);
             Action = StepText(s.Kind);
-            var color = s.Due < today ? "#E5605A" : s.Kind is NextKind.Prepare or NextKind.ThankYou ? "#FFB85C" : StageColor(a.Stage);
-            Brush = Hex(color); TintBrush = Tint(color);
-            WhenBrush = s.Due < today ? Hex("#E5605A") : Muted;
-            When = Relative(s.Due, today);
-            Glyph = s.Kind switch
-            {
-                NextKind.FollowUp => "", NextKind.ThankYou => "", NextKind.Prepare => "",
-                NextKind.ApplyBeforeDeadline => "", NextKind.ConsiderSilent => "", _ => "",
-            };
+            Company = a.Role.Length > 0 ? $"{a.Company} · {a.Role}" : a.Company;
+            When = (late ? "⚠ " : "") + Relative(s.Due, today);
             Detail = s.Kind switch
             {
-                NextKind.FollowUp => T($"No reply for {s.DaysWaiting} days · a short, polite note works best",
-                                       $"{s.DaysWaiting} gündür yanıt yok · kısa ve nazik bir not en iyisi"),
-                NextKind.ThankYou => T("Interview done · a thank-you within 2 days", "Görüşme bitti · 2 gün içinde teşekkür"),
-                NextKind.Prepare => T($"Interview {Relative(a.InterviewOn!.Value, today)} · review the posting and your notes",
-                                      $"Görüşme {Relative(a.InterviewOn!.Value, today)} · ilanı ve notlarını gözden geçir"),
-                NextKind.ApplyBeforeDeadline => T($"Deadline {a.Deadline:d MMM} · fit {a.Fit}%", $"Son gün {a.Deadline:d MMM} · uyum %{a.Fit}"),
-                NextKind.ConsiderSilent => T($"{s.DaysWaiting} days of silence · close it and free your head",
-                                             $"{s.DaysWaiting} gündür ses yok · kapat, aklın rahatlasın"),
-                _ => T("Take your time, but answer within 3 days", "Acele etme ama 3 gün içinde yanıtla"),
+                NextKind.FollowUp => T($"No reply for {s.DaysWaiting} days. A short, polite note is ready.", $"{s.DaysWaiting} gündür yanıt yok. Kısa ve nazik bir mesaj hazır."),
+                NextKind.ThankYou => T("Interview done. A thank-you within 2 days leaves a mark.", "Görüşme bitti. 2 gün içinde teşekkür iz bırakır."),
+                NextKind.Prepare => T($"Interview {Relative(a.InterviewOn!.Value, today)}. Questions from the posting are ready.", $"Görüşme {Relative(a.InterviewOn!.Value, today)}. İlandan çıkan sorular hazır."),
+                NextKind.ApplyBeforeDeadline => T($"Deadline {Date(a.Deadline)}", $"Son gün {Date(a.Deadline)}") + (a.Fit is { } f ? T($" · {f}% fit", $" · %{f} uyum") : ""),
+                NextKind.ConsiderSilent => T($"{s.DaysWaiting} days of silence. Closing it frees your head.", $"{s.DaysWaiting} gündür ses yok. Kapatmak aklını rahatlatır."),
+                _ => T("Ask for a few days if you need them.", "Gerekirse birkaç gün süre iste."),
             };
-            SnoozeText = T("Snooze", "Ertele");
-            DoneText = T("Done", "Tamam");
+            PrimaryText = s.Kind switch
+            {
+                NextKind.FollowUp or NextKind.ThankYou or NextKind.RespondToOffer => T("Write message", "Mesaj yaz"),
+                NextKind.Prepare => T("Open prep", "Hazırlığı aç"),
+                NextKind.ApplyBeforeDeadline => T("I applied", "Başvurdum"),
+                _ => T("Close it", "Kapat"),
+            };
+            SnoozeText = T("Snooze 2 days", "2 gün ertele");
+            DoneText = s.Kind switch
+            {
+                NextKind.FollowUp => T("Mark as followed up", "Takip edildi olarak işaretle"),
+                NextKind.ThankYou => T("Mark thank-you as sent", "Teşekkür gönderildi"),
+                _ => T("Done", "Tamam"),
+            };
+            Spoken = $"{Action}, {Company}, {When}. {Detail}";
         }
 
-        public DateOnly Due { get; }
-        public string Company { get; }
+        public JobApplication App { get; }
+        public NextStep Step { get; }
         public string Action { get; }
+        public string Company { get; }
         public string Detail { get; }
         public string When { get; }
         public string Glyph { get; }
-        public Brush Brush { get; }
-        public Brush TintBrush { get; }
+        public Brush Accent { get; }
+        public Brush Tint { get; }
         public Brush WhenBrush { get; }
+        public string PrimaryText { get; }
         public string SnoozeText { get; }
         public string DoneText { get; }
+        public string Spoken { get; }
     }
 
     public sealed class ColumnVm(Stage stage, List<CardVm> items)
     {
-        public string Title { get; } = StageText(stage);
-        public Brush Brush { get; } = Hex(StageColor(stage));
+        public Stage Stage { get; } = stage;
+        public string Title { get; } = stage == Stage.Rejected ? T("Closed", "Kapandı") : StageText(stage);
+        public Brush Brush { get; } = StageBrush(stage);
         public string Count { get; } = items.Count.ToString(CultureInfo.CurrentCulture);
         public List<CardVm> Items { get; } = items;
+        public string Empty { get; } = T("Drag a card here", "Kartı buraya sürükle");
+        public Visibility EmptyVisible { get; } = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public sealed class CardVm
     {
         public CardVm(JobApplication a, NextStep? s, DateOnly today)
         {
-            Company = a.Company;
-            Role = string.IsNullOrEmpty(a.Location) ? a.Role : $"{a.Role} · {a.Location}";
-            SourceText = MainWindow.SourceText(a.Source);
-            StageText = MainWindow.StageText(a.Stage);
-            StageBrush = Hex(StageColor(a.Stage));
+            App = a;
+            Company = a.Company.Length > 0 ? a.Company : T("(no company)", "(şirket yok)");
+            Role = string.Join(" · ", new[] { a.Role, a.Location }.Where(x => x.Length > 0));
+            SourceText = Ui.SourceText(a.Source);
+            StageText = Ui.StageText(a.Stage);
+            StageBrush = Ui.StageBrush(a.Stage);
             AppliedText = a.AppliedOn?.ToString("d MMM", CultureInfo.CurrentCulture) ?? "—";
             FitVisible = a.Fit is null ? Visibility.Collapsed : Visibility.Visible;
             FitText = a.Fit is { } f ? T($"{f}% fit", $"%{f} uyum") : "";
             FitShort = a.Fit is { } g ? $"%{g}" : "—";
-            FitBrush = a.Fit switch { >= 75 => Hex("#3FBF8A"), >= 55 or null => Muted, _ => Hex("#E5605A") };
+            FitBrush = a.Fit switch { >= 75 => Success, < 50 => Critical, _ => Secondary };
             NextVisible = s is null ? Visibility.Collapsed : Visibility.Visible;
-            NextText = s is null ? (JobApplication.IsOpen(a.Stage) ? "—" : MainWindow.StageText(a.Stage)) : $"{StepText(s.Kind)} · {Relative(s.Due, today)}";
-            NextBrush = s is not null && s.Due < today ? Hex("#E5605A") : Muted;
+            var late = s is not null && s.Due < today;
+            NextGlyph = s is null ? "" : late ? "" : Glyph(s.Kind);
+            NextText = s is null ? (JobApplication.IsOpen(a.Stage) ? "—" : Ui.StageText(a.Stage)) : $"{StepText(s.Kind)} · {Relative(s.Due, today)}";
+            NextBrush = late ? Critical : Secondary;
+            Spoken = $"{Company}, {a.Role}, {StageText}" + (s is null ? "" : $", {NextText}");
         }
 
+        public JobApplication App { get; }
         public string Company { get; }
         public string Role { get; }
         public string SourceText { get; }
@@ -260,7 +488,9 @@ public partial class MainWindow : Window
         public string FitShort { get; }
         public Brush FitBrush { get; }
         public Visibility NextVisible { get; }
+        public string NextGlyph { get; }
         public string NextText { get; }
         public Brush NextBrush { get; }
+        public string Spoken { get; }
     }
 }
