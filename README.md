@@ -13,7 +13,7 @@ A private, local-first job application tracker for Windows — that tells you wh
 
 ## Privacy
 
-All data lives in `%LOCALAPPDATA%\Rota` on your computer. No account, no cloud, no telemetry. The network is used only when you ask Rota to read a job link. Nothing personal is ever part of this repository.
+All data lives in `%LOCALAPPDATA%\Rota` on your computer. No account, no cloud, no telemetry. The network is used only when you ask Rota to read a job link, and once a day to check this repository's GitHub Releases for an update (it sends nothing but "Rota/version"; write `off` into `%LOCALAPPDATA%\Rota\updates.txt` to turn it off). Updates install silently when Rota closes. Nothing personal is ever part of this repository.
 
 ## Build
 

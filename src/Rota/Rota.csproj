@@ -11,7 +11,7 @@
     <AssemblyName>Rota</AssemblyName>
     <Product>Rota</Product>
     <Description>A private, local-first job application tracker</Description>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>

@@ -1,6 +1,6 @@
 ﻿# Publishes self-contained Rota (no .NET install needed) and builds the installer.
 # Output: artifacts\Rota-Setup-<version>.exe
-param([string]$Version = "0.2.0", [string]$Iscc = "")
+param([string]$Version = "0.2.1", [string]$Iscc = "")
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
 $pub = Join-Path $root "artifacts\publish"
