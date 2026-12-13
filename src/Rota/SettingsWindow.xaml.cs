@@ -23,7 +23,7 @@ public partial class SettingsWindow : Window
         CvTitle.Text = T("Your CVs", "CV'lerin");
         CvHelp.Text = T("Rota compares each posting with your CV to show fit and missing keywords. Keep one per direction (e.g. Backend, General) to see which gets more replies.",
                         "Rota her ilanı CV'nle karşılaştırıp uyumu ve eksik anahtar kelimeleri gösterir. Her yön için bir tane tut (ör. Backend, Genel); hangisinin daha çok yanıt aldığını görürsün.");
-        CvFromFile.Content = T("Add from file (.docx, .txt)…", "Dosyadan ekle (.docx, .txt)…");
+        CvFromFile.Content = T("Add from file (.pdf, .docx, .txt)…", "Dosyadan ekle (.pdf, .docx, .txt)…");
         CvPaste.Content = T("Paste from clipboard", "Panodan yapıştır");
         GoalTitle.Content = T("Weekly _goal", "Haftalık _hedef");
         GoalHelp.Text = T("Applications per week. A steady, realistic rhythm beats bursts.", "Haftalık başvuru sayısı. Düzenli ve gerçekçi bir ritim, ani patlamalardan iyidir.");
@@ -86,7 +86,7 @@ public partial class SettingsWindow : Window
 
     private void OnCvFile(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = T("CV (*.docx;*.txt;*.md)|*.docx;*.txt;*.md", "CV (*.docx;*.txt;*.md)|*.docx;*.txt;*.md") };
+        var dlg = new OpenFileDialog { Filter = T("CV (*.pdf;*.docx;*.txt;*.md)|*.pdf;*.docx;*.txt;*.md", "CV (*.pdf;*.docx;*.txt;*.md)|*.pdf;*.docx;*.txt;*.md") };
         if (dlg.ShowDialog(this) != true) return;
         try { AddCv(Path.GetFileNameWithoutExtension(dlg.FileName), Store.ReadText(dlg.FileName)); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Xml.XmlException)

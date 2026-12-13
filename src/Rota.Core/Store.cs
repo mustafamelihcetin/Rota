@@ -65,9 +65,14 @@ public sealed class Store(string folder)
         return full;
     }
 
-    /// <summary>Plain text of a .txt, .md or .docx file (for CV fit scoring).</summary>
+    /// <summary>Plain text of a .txt, .md, .pdf or .docx file (for CV fit scoring).</summary>
     public static string ReadText(string path)
     {
+        if (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(path);
+            return string.Join("\n", pdf.GetPages().Select(p => UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(p)));
+        }
         if (!path.EndsWith(".docx", StringComparison.OrdinalIgnoreCase)) return File.ReadAllText(path);
         using var zip = ZipFile.OpenRead(path);
         var entry = zip.GetEntry("word/document.xml");
