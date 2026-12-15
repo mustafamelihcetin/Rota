@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -11,7 +11,7 @@
     <AssemblyName>Rota</AssemblyName>
     <Product>Rota</Product>
     <Description>A private, local-first job application tracker</Description>
-    <Version>0.2.2</Version>
+    <Version>0.2.3</Version>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>

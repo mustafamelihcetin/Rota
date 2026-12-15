@@ -1,8 +1,8 @@
-﻿; Rota installer (Inno Setup 6). Build: tools\build-setup.ps1
+; Rota installer (Inno Setup 6). Build: tools\build-setup.ps1
 ; Installs just for the current user, no admin prompt.
 
 #ifndef AppVersion
-  #define AppVersion "0.2.2"
+  #define AppVersion "0.2.3"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\publish"
