@@ -1,4 +1,4 @@
-# Publishes self-contained Rota (no .NET install needed) and builds the installer.
+﻿# Publishes self-contained Rota (no .NET install needed) and builds the installer.
 # Output: artifacts\Rota-Setup-<version>.exe
 param([string]$Version = "0.2.3", [string]$Iscc = "")
 $ErrorActionPreference = "Stop"
