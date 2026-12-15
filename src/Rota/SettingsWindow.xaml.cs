@@ -133,7 +133,7 @@ public partial class SettingsWindow : Window
             foreach (var a in added) { s.Data.Applications.Add(a); s.Rescore(a); }
             s.Save();
             var msg = added.Count == 0 ? T("Everything was already imported.", "Hepsi zaten içe aktarılmıştı.") : T($"{added.Count} application(s) imported.", $"{added.Count} başvuru içe aktarıldı.");
-            if (owner is MainWindow) MessageBox.Show(owner, msg, "Rota", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (owner is MainWindow) Dialog.Show(owner, msg, "Rota", MessageBoxButton.OK, MessageBoxImage.Information);
             return msg;
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)

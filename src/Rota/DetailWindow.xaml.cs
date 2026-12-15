@@ -245,7 +245,7 @@ public partial class DetailWindow : Window
 
     private void OnDelete(object sender, RoutedEventArgs e)
     {
-        var r = MessageBox.Show(this, T($"Delete {_a.Company} — {_a.Role}? Its files stay in the folder.", $"{_a.Company} — {_a.Role} silinsin mi? Dosyaları klasörde kalır."),
+        var r = Dialog.Show(this, T($"Delete {_a.Company} — {_a.Role}? Its files stay in the folder.", $"{_a.Company} — {_a.Role} silinsin mi? Dosyaları klasörde kalır."),
                                 T("Delete application", "Başvuruyu sil"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         _deleted = true;
