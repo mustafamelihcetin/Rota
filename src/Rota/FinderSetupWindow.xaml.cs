@@ -37,7 +37,7 @@ public partial class FinderSetupWindow : Window
         _load = new CancellationTokenSource();
         var ct = _load.Token;
         District.IsEnabled = false; Retry.Visibility = Visibility.Collapsed; Start.IsEnabled = false;
-        DistrictStatus.Text = "İlçeler haritadan alınıyor… Harita sunucusu yoğunsa bir dakika kadar sürebilir; bu il bir daha beklemez.";
+        DistrictStatus.Text = "İlçeler alınıyor…";
         var list = await Regions.DistrictsAsync(province, ct);
         if (ct.IsCancellationRequested) return;
         _districts = list;

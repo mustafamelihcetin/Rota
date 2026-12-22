@@ -176,4 +176,19 @@ public class SmartTests
         Assert.Contains(s[0].Items, q => q.StartsWith("Docker:"));
         Assert.Contains(s[0].Items, q => q.StartsWith("Figma:"));
     }
+
+    [Fact]
+    public void Fit_works_beyond_it_jobs()
+    {
+        const string posting = "Özel okulumuz için Tarih Öğretmeni arıyoruz. Pedagojik formasyon sahibi, sınıf yönetimi güçlü, LGS ve YKS sınav hazırlık deneyimi olan, müfredat planlaması yapabilen adaylar.";
+        var teacher = Skills.FitText(posting, "Tarih bölümü mezunu. Pedagojik formasyon. 3 yıl tarih öğretmeni; YKS sınav hazırlık, sınıf yönetimi, ders planı.");
+        var cook = Skills.FitText(posting, "Aşçı yardımcısı, mutfak hijyeni, HACCP, servis elemanı.");
+        Assert.NotNull(teacher);
+        Assert.True(teacher > 60, $"teacher {teacher}");
+        Assert.True(teacher > (cook ?? 0) + 30, $"teacher {teacher} cook {cook}");
+    }
+
+    [Fact]
+    public void A_dates_line_is_not_a_history_skill() =>
+        Assert.DoesNotContain("History", Skills.Find("Başlangıç tarihi: 1 Şubat. Son başvuru tarihi 10 Ocak."));
 }

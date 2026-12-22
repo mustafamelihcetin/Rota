@@ -40,8 +40,23 @@ public static class Regions
     /// <summary>Where fetched district lists are kept, so a province is asked from the map servers only once.</summary>
     public static string? CacheFolder { get; set; }
 
+    private static Dictionary<string, List<District>>? _builtIn;
+
+    /// <summary>The built-in district list of a province (its own centre first), or empty.</summary>
+    public static List<District> BuiltIn(string province)
+    {
+        if (_builtIn is null)
+        {
+            using var st = typeof(Regions).Assembly.GetManifestResourceStream("Rota.Discover.districts.json");
+            var raw = st is null ? null : JsonSerializer.Deserialize<Dictionary<string, List<JsonElement>>>(st);
+            _builtIn = raw?.ToDictionary(kv => kv.Key, kv => kv.Value.Select(e => new District(e[0].GetString()!, e[1].GetDouble(), e[2].GetDouble())).ToList()) ?? [];
+        }
+        return _builtIn.TryGetValue(province, out var l) ? l : [];
+    }
+
     public static async Task<List<District>> DistrictsAsync(string province, CancellationToken ct)
     {
+        if (BuiltIn(province) is { Count: > 1 } known) return known;
         var file = CacheFolder is null ? null : Path.Combine(CacheFolder, "districts", Text.Fold(province).Replace(' ', '-') + ".json");
         if (file is not null && File.Exists(file))
             try { if (JsonSerializer.Deserialize<List<District>>(await File.ReadAllTextAsync(file, ct)) is { Count: > 0 } cached) return cached; }

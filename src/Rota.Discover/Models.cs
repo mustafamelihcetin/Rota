@@ -40,7 +40,8 @@ public sealed class Lead
     public bool Remote { get; set; }
     public bool LocationUnclear { get; set; }
     public string Snippet { get; set; } = "";
-    public string Logo { get; set; } = "";            // the company's logo link, when the posting gives one
+    public string Logo { get; set; } = "";
+    public List<string> OtherUrls { get; set; } = []; // the same job on other sites (kept when copies are merged)            // the company's logo link, when the posting gives one
     public DateOnly? Posted { get; set; }
     public DateTime FirstSeen { get; set; }
     public DateTime LastSeen { get; set; }

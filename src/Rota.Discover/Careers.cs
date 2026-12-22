@@ -28,7 +28,7 @@ public static class Careers
     [
         "kariyer.net", "linkedin.com", "secretcv.com", "eleman.net", "isbul.net", "yenibiris.com", "peoplise", "hrpeak", "workable.com",
         "lever.co", "greenhouse.io", "smartrecruiters.com", "personio", "bamboohr.com", "teamtailor", "recruitee.com", "successfactors",
-        "myworkdayjobs.com", "taleo.net", "inoportal.com", "kariyerkapisi", "hrweb", "isealim", "peoplebox", "jobvite", "icims.com", "breezy.hr",
+        "myworkdayjobs.com", "ashbyhq.com", "taleo.net", "inoportal.com", "kariyerkapisi", "hrweb", "isealim", "peoplebox", "jobvite", "icims.com", "breezy.hr",
     ];
 
     // Job boards are searched on their own; a company page that links to them would only bring their whole listing.
@@ -110,6 +110,25 @@ public static class Careers
         {
             var cu = queue[qi];
             if (!visited.Add(Text.NormalizeUrl(cu))) continue;
+            // A known hiring system with a public feed: read the feed, not its script-drawn page.
+            if (AtsApi.FeedFor(cu) is { } feed)
+            {
+                var fp = await fetcher.GetAsync(feed, ct);
+                if (fp.Ok)
+                {
+                    var now = DateTime.Now;
+                    foreach (var j in AtsApi.Parse(feed, fp.Html))
+                    {
+                        var v = Classifier.Score(j.Title, j.Description, s);
+                        if (v.Score < 25 || Classifier.IsForDisabled(j.Title + " " + j.Description)) continue;
+                        var remote = Classifier.IsRemote(j.Location);
+                        if (j.Location.Length > 0 && Classifier.NearPlace(j.Location, s) is null && !remote) continue;
+                        var lead = Make(j.Title, j.Url, emp, j.Location, j.Description, null, v, now, remote);
+                        leads.TryAdd(lead.Id, lead);
+                    }
+                    continue;
+                }
+            }
             var page = await fetcher.GetAsync(cu, ct);
             if (!page.Ok) { errors = page.Error.Length > 0 ? page.Error : $"HTTP {page.Status}"; continue; }
             var doc = Html.Parse(page.Html);

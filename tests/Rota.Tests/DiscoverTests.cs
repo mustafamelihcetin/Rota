@@ -90,4 +90,52 @@ public class DiscoverTests
     [InlineData(0, "", false)]
     public void Tells_a_removed_posting(int status, string html, bool gone) =>
         Assert.Equal(gone, Liveness.IsGone(new Page("https://x.com/ilan/1", status, html, "")));
+
+    private static Lead L(string company, string title) => new() { Company = company, Title = title, Url = "https://x/" + title.GetHashCode() };
+
+    [Theory]
+    [InlineData("Örnek Kablo A.Ş.", "Bilgi İşlem Uzmanı", "Örnek Kablo San. ve Tic.", "Bilgi İşlem Uzmanı (Merkez)", true)]
+    [InlineData("Örnek Kablo A.Ş.", "Acil Bilgi İşlem Uzmanı Aranıyor", "Örnek Kablo", "Bilgi İşlem Uzmanı", true)]
+    [InlineData("Örnek Kablo A.Ş.", "Bilgi İşlem Uzmanı", "Örnek Kablo A.Ş.", "Bilgi İşlem Sorumlusu", false)]
+    [InlineData("Örnek Kablo A.Ş.", "Bilgi İşlem Uzmanı", "Başka Tekstil A.Ş.", "Bilgi İşlem Uzmanı", false)]
+    public void Tells_the_same_job_under_another_link(string c1, string t1, string c2, string t2, bool same) =>
+        Assert.Equal(same, Scanner.SameJob(L(c1, t1), L(c2, t2)));
+
+    [Fact]
+    public void Repost_keeps_the_users_mark_and_every_link()
+    {
+        var data = new AvData();
+        var hidden = L("Örnek Kablo", "IT Uzmanı"); hidden.State = LeadState.Dismissed; hidden.FirstSeen = DateTime.Now.AddDays(-5);
+        var again = L("Örnek Kablo A.Ş.", "IT Uzmanı (Merkez)"); again.FirstSeen = DateTime.Now;
+        data.Leads.AddRange([hidden, again]);
+        Scanner.Revalidate(data);
+        var kept = Assert.Single(data.Leads, l => l.Title.StartsWith("IT"));
+        Assert.Equal(LeadState.Dismissed, kept.State);
+        Assert.Contains(again.Url, kept.OtherUrls);
+    }
+
+    [Fact]
+    public void Reads_public_hiring_system_feeds()
+    {
+        Assert.Equal("https://api.lever.co/v0/postings/ornek?mode=json", AtsApi.FeedFor("https://jobs.lever.co/ornek"));
+        Assert.Null(AtsApi.FeedFor("https://ornek.com/kariyer"));
+        var jobs = AtsApi.Parse("https://boards-api.greenhouse.io/v1/boards/ornek/jobs",
+            """{"jobs":[{"title":"IT Specialist","absolute_url":"https://boards.greenhouse.io/ornek/jobs/1","location":{"name":"Istanbul"},"content":"&lt;p&gt;Windows&lt;/p&gt;"}]}""");
+        var j = Assert.Single(jobs);
+        Assert.Equal("Istanbul", j.Location);
+        Assert.Equal("https://boards.greenhouse.io/ornek/jobs/1", j.Url);
+    }
+
+    [Fact]
+    public void Every_province_has_its_districts_built_in()
+    {
+        foreach (var (name, _) in Regions.Provinces)
+        {
+            var l = Regions.BuiltIn(name);
+            Assert.True(l.Count >= 3, name);
+            Assert.Equal(name, l[0].Name);
+            Assert.All(l, d => Assert.InRange(d.Lat, 35.5, 42.5));
+        }
+        Assert.Contains(Regions.BuiltIn("Tekirdağ"), d => d.Name == "Muratlı");
+    }
 }

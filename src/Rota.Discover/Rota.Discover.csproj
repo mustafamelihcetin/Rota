@@ -12,4 +12,8 @@
     <PackageReference Include="Anthropic" Version="13.24.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 81 provinces and their districts with centres (Wikidata + official list, geocoded once), so setup never waits for a map server. -->
+    <EmbeddedResource Include="districts.json" LogicalName="Rota.Discover.districts.json" />
+  </ItemGroup>
 </Project>

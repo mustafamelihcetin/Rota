@@ -342,9 +342,19 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
         var byKey = data.Leads.GroupBy(Key).ToDictionary(g => g.Key, g => g.First());
         foreach (var l in found.Where(l => l.Score >= 25))
         {
-            if (byId.TryGetValue(l.Id, out var old) || byKey.TryGetValue(Key(l), out old))
+            if (byId.TryGetValue(l.Id, out var old) || byKey.TryGetValue(Key(l), out old) || (old = data.Leads.FirstOrDefault(o => SameJob(o, l))) is not null)
             {
                 old.LastSeen = DateTime.Now;
+                // Keep every copy's link; the company's own page is the one to open and apply on.
+                var url = Text.NormalizeUrl(l.Url);
+                if (url != Text.NormalizeUrl(old.Url) && !old.OtherUrls.Any(u => Text.NormalizeUrl(u) == url))
+                {
+                    if (l.Source.StartsWith("Şirket sitesi") && !old.Source.StartsWith("Şirket sitesi")) { old.OtherUrls.Add(old.Url); old.Url = l.Url; }
+                    else old.OtherUrls.Add(l.Url);
+                }
+                if (old.Location.Length == 0) old.Location = l.Location;
+                if (old.Company.Length == 0) old.Company = l.Company;
+                old.Posted ??= l.Posted;
                 if (l.Snippet.Length > old.Snippet.Length) old.Snippet = l.Snippet;
                 if (l.Logo.Length > 0) old.Logo = l.Logo;
                 if (old.AiSaysIt is null && l.AiSaysIt is not null) { old.AiSaysIt = l.AiSaysIt; old.AiNote = l.AiNote; old.Score = l.Score; }
@@ -370,6 +380,21 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
     public static int Revalidate(AvData data)
     {
         var s = data.Settings;
+        if (SiteFinder.PlaceWords.Count == 0)
+            SiteFinder.PlaceWords = [.. s.Places.Append(s.Province).Append(s.HomeName).SelectMany(p => Text.Fold(p).Split(' ', StringSplitOptions.RemoveEmptyEntries))];
+        // Copies stored by earlier sweeps fold into the first one; the strongest mark the user set wins.
+        static int Weight(LeadState st) => st switch { LeadState.SentToRota => 4, LeadState.Saved => 3, LeadState.Dismissed => 2, LeadState.Seen => 1, _ => 0 };
+        var kept = new List<Lead>();
+        var folded = 0;
+        foreach (var l in data.Leads.OrderBy(l => l.FirstSeen).ToList())
+        {
+            if (kept.FirstOrDefault(k => SameJob(k, l)) is not { } k) { kept.Add(l); continue; }
+            if (Weight(l.State) > Weight(k.State)) k.State = l.State;
+            foreach (var u in l.OtherUrls.Prepend(l.Url)) if (u != k.Url && !k.OtherUrls.Contains(u)) k.OtherUrls.Add(u);
+            foreach (var src in l.Source.Split(", ")) if (!k.Source.Contains(src)) k.Source += ", " + src;
+            k.LastSeen = l.LastSeen > k.LastSeen ? l.LastSeen : k.LastSeen;
+            data.Leads.Remove(l); folded++;
+        }
         var sites = data.Employers.Where(e => e.Website.Length > 0).GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
         // A company-site lead must live on the company's own domain or its hiring system, not on a job aggregator.
         bool Foreign(Lead l) => l.Source.StartsWith("Şirket sitesi") && sites.TryGetValue(l.EmployerId, out var w)
@@ -394,6 +419,31 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
     /// Same job from two places ("Acme" on a board, "Acme International Hospital" on its own site):
     /// the company's first distinctive word plus the title.
     /// </summary>
+    /// <summary>
+    /// The same job seen again under another link or a slightly different title (a repost, another board, a district added in brackets):
+    /// same company and nearly the same title words. Marks the user set on the first copy then hold for the copy too.
+    /// </summary>
+    public static bool SameJob(Lead a, Lead b)
+    {
+        var ca = SiteFinder.NameTokens(a.Company).FirstOrDefault() ?? "";
+        var cb = SiteFinder.NameTokens(b.Company).FirstOrDefault() ?? "";
+        if (ca.Length == 0 || ca != cb) return false;
+        var ta = TitleWords(a.Title); var tb = TitleWords(b.Title);
+        if (ta.Count == 0 || tb.Count == 0) return false;
+        var common = ta.Intersect(tb).Count();
+        return common == Math.Min(ta.Count, tb.Count) && common >= Math.Max(1, Math.Max(ta.Count, tb.Count) - 1)
+               || (double)common / ta.Union(tb).Count() >= 0.8;
+    }
+
+    private static readonly HashSet<string> TitleNoise = ["acil", "aranıyor", "araniyor", "ilani", "ilan", "alimi", "alinacaktir", "personel", "eleman", "bay", "bayan", "tam", "zamanli", "yeni", "kadrolu"];
+
+    private static HashSet<string> TitleWords(string title)
+    {
+        var t = System.Text.RegularExpressions.Regex.Replace(Text.Fold(title), @"\(.*?\)|\[.*?\]", " ");
+        return t.Split([' ', '-', '/', ',', '–', '|', '.'], StringSplitOptions.RemoveEmptyEntries)
+                .Where(w => w.Length > 1 && !TitleNoise.Contains(w) && !SiteFinder.PlaceWords.Contains(w)).ToHashSet();
+    }
+
     private static string Key(Lead l) =>
         (SiteFinder.NameTokens(l.Company).FirstOrDefault() ?? Text.Fold(l.Company).Trim()) + "|" + Text.Fold(l.Title).Trim();
 

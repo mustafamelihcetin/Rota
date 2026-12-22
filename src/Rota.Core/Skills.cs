@@ -43,6 +43,42 @@ public static class Skills
         ("Clean code", ["clean code", "temiz kod"]), ("System design", ["system design", "sistem tasarımı"]),
         ("Security", ["security", "güvenlik", "owasp"]), ("Networking", ["networking", "tcp/ip"]),
         ("Figma", ["figma"]), ("UI/UX", ["ui/ux", "ux", "ui design", "kullanıcı deneyimi"]),
+        // Beyond IT: what postings in education, health, kitchens, offices, sales, logistics and production ask for.
+        ("Teaching", ["öğretmen", "öğretmenlik", "teacher", "teaching", "eğitmen", "trainer", "ders anlatımı"]),
+        ("Pedagogical formation", ["pedagojik formasyon", "formasyon", "pedagogy", "pedagoji"]),
+        ("Curriculum", ["müfredat", "curriculum", "ders planı", "lesson plan"]),
+        ("Classroom management", ["sınıf yönetimi", "classroom management"]),
+        ("History", ["tarih öğretmeni", "tarih bölümü", "tarih lisans", "history teacher", "history"]), ("Social studies", ["sosyal bilgiler", "social studies"]),
+        ("Exam preparation", ["lgs", "yks", "kpss", "sınav hazırlık", "exam preparation"]),
+        ("Archive and museum", ["arşiv", "archive", "müze", "museum", "kütüphane", "library"]),
+        ("Tourist guiding", ["turist rehberi", "rehberlik", "tour guide", "tourist guide"]),
+        ("Patient care", ["hasta bakımı", "patient care", "hemşire", "nurse", "hasta bakıcı"]),
+        ("First aid", ["ilk yardım", "first aid"]),
+        ("Kitchen", ["mutfak", "kitchen", "aşçı", "cook", "chef", "şef", "aşçı yardımcısı", "commis"]),
+        ("Food hygiene", ["gıda hijyeni", "hijyen belgesi", "food hygiene", "haccp"]),
+        ("Service", ["servis elemanı", "garson", "waiter", "komi", "barista"]),
+        ("Customer service", ["müşteri hizmetleri", "customer service", "çağrı merkezi", "call center", "müşteri temsilcisi"]),
+        ("Sales", ["satış", "sales", "satış danışmanı", "mağaza", "retail", "perakende"]),
+        ("Cashier", ["kasiyer", "cashier"]),
+        ("Accounting", ["muhasebe", "accounting", "ön muhasebe", "bordro", "payroll", "fatura", "invoice"]),
+        ("Accounting software", ["logo tiger", "logo go", "netsis", "mikro yazılım", "luca"]),
+        ("Office work", ["ofis elemanı", "ofis asistanı", "sekreter", "secretary", "büro elemanı", "idari işler", "administrative assistant"]),
+        ("MS Office", ["ms office", "microsoft office", "word", "powerpoint", "office programları"]),
+        ("Human resources", ["insan kaynakları", "human resources", "işe alım", "recruitment", "özlük"]),
+        ("Warehouse", ["depo", "warehouse", "stok", "stock", "sevkiyat", "shipping", "lojistik", "logistics"]),
+        ("Forklift", ["forklift", "forklift belgesi", "istif"]),
+        ("Driving licence", ["ehliyet", "driving licence", "driver's license", "b sınıfı", "src belgesi"]),
+        ("Production", ["üretim operatörü", "üretim personeli", "production operator", "makine operatörü", "cnc operatörü", "montaj", "assembly"]),
+        ("Quality", ["kalite kontrol", "quality control", "kalite güvence", "quality assurance", "iso 9001"]),
+        ("Occupational safety", ["iş güvenliği", "isg", "occupational safety", "hse"]),
+        ("Technical drawing", ["teknik resim", "autocad", "solidworks", "technical drawing"]),
+        ("Maintenance", ["bakım onarım", "maintenance technician", "elektrik teknisyeni", "electrician", "mekanik bakım"]),
+        ("Hotel", ["otel", "hotel", "resepsiyon", "reception", "ön büro", "front office", "kat hizmetleri", "housekeeping"]),
+        ("Law", ["hukuk", "law", "avukat", "lawyer", "legal", "dava", "sözleşme"]),
+        ("Writing and editing", ["editör", "editor", "içerik üretimi", "content writer", "metin yazarı", "copywriter", "redaksiyon"]),
+        ("Social media", ["sosyal medya", "social media", "instagram"]),
+        ("Graphic design", ["grafik tasarım", "graphic design", "photoshop", "illustrator", "canva"]),
+        ("Child care", ["çocuk bakımı", "child care", "anaokulu", "kindergarten", "kreş", "okul öncesi"]),
         ("English", ["english", "ingilizce"]), ("German", ["german", "almanca"]),
         ("Communication", ["communication", "iletişim"]), ("Teamwork", ["teamwork", "takım çalışması", "ekip çalışması"]),
         ("Problem solving", ["problem solving", "problem çözme"]),
@@ -80,6 +116,39 @@ public static class Skills
     }
 
     public sealed record FitResult(int Score, List<string> Matched, List<string> Missing);
+
+    private static readonly HashSet<string> Stop = new(StringComparer.Ordinal)
+    {
+        "ve", "ile", "icin", "olan", "olarak", "veya", "bir", "bu", "en", "az", "cok", "gibi", "her", "tum", "daha", "kadar", "uzere", "sahip",
+        "the", "and", "for", "with", "you", "our", "are", "will", "have", "from", "that", "this", "your", "who", "work", "experience",
+        "aranan", "nitelikler", "nitelik", "genel", "is", "tanimi", "aday", "adaylar", "deneyimli", "deneyim", "tercih", "sebebidir",
+        "edilecektir", "bulunan", "yapacak", "calisacak", "sirketimiz", "firmamiz", "bunyemizde", "bunyesinde", "yil", "yillik", "tam",
+        "zamanli", "pozisyon", "pozisyonu", "ilan", "basvuru", "konusunda", "alaninda", "iyi", "derecede", "bilen", "bilgisi", "bilgisine",
+    };
+
+    private static List<string> Words(string text) =>
+        Normalize(text).Replace('ş', 's').Replace('ğ', 'g').Replace('ü', 'u').Replace('ö', 'o').Replace('ç', 'c')
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length >= 4 && !Stop.Contains(w) && !w.All(char.IsDigit)).ToList();
+
+    /// <summary>
+    /// Fit of a CV to any posting, IT or not: the share of the posting's skills the CV has when it names enough of them;
+    /// otherwise the share of the posting's content words (first 5 letters, so Turkish endings don't hide a match) found in the CV.
+    /// Null when the posting says too little to judge.
+    /// </summary>
+    public static int? FitText(string posting, string cvText)
+    {
+        if (string.IsNullOrWhiteSpace(posting) || string.IsNullOrWhiteSpace(cvText)) return null;
+        var skills = Find(posting);
+        if (skills.Count >= 3) return Fit(skills, cvText)?.Score;
+        static string Stem(string w) => w.Length > 5 ? w[..5] : w;
+        var want = Words(posting).Select(Stem).GroupBy(w => w).OrderByDescending(g => g.Count()).Take(30).Select(g => g.Key).ToList();
+        if (want.Count < 8) return skills.Count > 0 ? Fit(skills, cvText)?.Score : null;
+        var have = Words(cvText).Select(Stem).ToHashSet();
+        var words = 100.0 * want.Count(have.Contains) / want.Count;
+        var skill = skills.Count > 0 ? Fit(skills, cvText)!.Score : words;
+        // Raw word overlap runs low even for a good CV; scale so about half the words in common reads as a strong fit.
+        return (int)Math.Round(Math.Min(100, (skill + Math.Min(100, words * 1.8)) / 2));
+    }
 
     /// <summary>Share of the posting's skills that the CV mentions (0–100). Null when the posting names no skills.</summary>
     public static FitResult? Fit(IReadOnlyCollection<string> postingSkills, string cvText)

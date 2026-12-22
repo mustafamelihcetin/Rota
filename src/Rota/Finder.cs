@@ -119,7 +119,8 @@ internal static class Finder
     public static void RefreshFit(IReadOnlyList<CvProfile> cvs)
     {
         var texts = cvs.Select(c => c.Text).Where(t => t.Length > 50).ToList();
-        foreach (var l in Data.Leads) l.Fit = CvFit.Best(l.Title + "\n" + l.Snippet, texts);
+        foreach (var l in Data.Leads)
+            l.Fit = texts.Select(t => Skills.FitText(l.Title + "\n" + l.Snippet, t)).Max() ?? CvFit.Best(l.Title + "\n" + l.Snippet, texts);
     }
 
     /// <summary>
@@ -130,7 +131,7 @@ internal static class Finder
     {
         var text = l.Title + "\n" + l.Snippet;
         var skills = Skills.Find(text);
-        var best = cvs.Select(c => (Cv: c, Fit: Skills.Fit(skills, c.Text))).Where(x => x.Fit is not null).OrderByDescending(x => x.Fit!.Score).FirstOrDefault();
+        var best = cvs.Select(c => (Cv: c, Fit: Skills.FitText(text, c.Text))).Where(x => x.Fit is not null).OrderByDescending(x => x.Fit).FirstOrDefault();
         var mode = l.Remote ? WorkMode.Remote : PostingParser.ModeFrom(text);
         return new JobApplication
         {
@@ -152,7 +153,7 @@ internal static class Finder
             },
             Stage = Stage.Saved,
             Notes = Ui.T($"Found by Find jobs ({l.Source}).", $"İlan Bul buldu ({l.Source})."),
-            Fit = best.Fit?.Score ?? l.Fit,
+            Fit = best.Fit ?? l.Fit,
         };
     }
 
