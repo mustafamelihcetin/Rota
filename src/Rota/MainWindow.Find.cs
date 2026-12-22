@@ -93,7 +93,7 @@ public partial class MainWindow
         };
         if (FindRemote.IsChecked != true) shown = shown.Where(l => !l.Remote);
         if (q.Length > 0) shown = shown.Where(l => l.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase) || l.Company.Contains(q, StringComparison.CurrentCultureIgnoreCase));
-        var list = shown.OrderByDescending(l => l.State == LeadState.Saved).ThenByDescending(l => l.State == LeadState.New).ThenByDescending(l => l.Fit ?? 0).ThenByDescending(l => l.Score).ThenByDescending(l => l.FirstSeen)
+        var list = shown.OrderByDescending(l => l.State == LeadState.Saved).ThenByDescending(l => l.State == LeadState.New).ThenByDescending(l => Finder.Match(l).Total).ThenByDescending(l => l.FirstSeen)
                         .Select(l => new LeadVm(l, Finder.InRota(l, _s.Apps), Logos.For(l, d))).ToList();
         FindList.ItemsSource = list;
 
@@ -128,6 +128,7 @@ public partial class MainWindow
                             $"Kurum siteleri: {d.Employers.Count(e => e.LastScanned is not null):N0} tanesine bakıldı, {d.Employers.Count(e => e.CareerUrls.Count > 0):N0} tanesinde kariyer sayfası var.");
 
         if (FindTab.IsChecked == true) PageSub.Text = FindSubtitle();
+        UpdateHint();
     }
 
     // ───────────── Events ─────────────
@@ -298,8 +299,11 @@ public partial class MainWindow
         private string Seen => (DateTime.Now - L.FirstSeen).TotalDays < 1 ? T("today", "bugün") : T($"{(int)(DateTime.Now - L.FirstSeen).TotalDays} days ago", $"{(int)(DateTime.Now - L.FirstSeen).TotalDays} gün önce");
         public Visibility NewVisible => L.State == LeadState.New ? Visibility.Visible : Visibility.Collapsed;
         public string NewText => T("New", "Yeni");
-        public Visibility FitVisible => L.Fit is > 0 ? Visibility.Visible : Visibility.Collapsed;
-        public string FitText => T($"CV fit %{L.Fit}", $"CV uyumu %{L.Fit}");
+        public Visibility FitVisible => Visibility.Visible;
+        public string FitText => T($"Fit %{Finder.Match(L).Total}", $"Uyum %{Finder.Match(L).Total}");
+        public string FitTip => Finder.Match(L) is var m && m.Cv is { } cv
+            ? T($"Your choices: %{m.Choice} · your CV: %{cv}. The CV only raises it.", $"Seçimlerine göre %{m.Choice} · CV'ne göre %{cv}. CV yalnız yükseltir, düşürmez.")
+            : T($"From your choices in setup: %{m.Choice}.", $"Kurulumdaki seçimlerine göre %{m.Choice}.");
         public Visibility RotaVisible => Stage is null ? Visibility.Collapsed : Visibility.Visible;
         public string RotaText => Stage is { } s ? T("In Rota · ", "Rota'da · ") + StageText(s) : "";
         public List<string> Reasons => L.Reasons.Take(3).ToList();

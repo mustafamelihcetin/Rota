@@ -65,6 +65,8 @@ public sealed class Settings
 {
     public int WeeklyGoal { get; set; } = 5;
     public bool DemoDismissed { get; set; }
+    /// <summary>Hints the user has closed or acted on; each shows at most until then.</summary>
+    public List<string> TipsDone { get; set; } = [];
 }
 
 /// <summary>Everything Rota stores. Lives only in %LOCALAPPDATA%\Rota.</summary>

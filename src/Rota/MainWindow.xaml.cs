@@ -290,6 +290,7 @@ public partial class MainWindow : Window
             : (T("Discover", "Keşfet"), T("Jobs other apps on this PC suggest.", "Bu bilgisayardaki diğer uygulamaların önerdiği ilanlar."));
         PageHead.Visibility = PageTitle.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Greeting.Visibility = Visibility.Collapsed; TodaySummary.Visibility = Visibility.Collapsed;
+        UpdateHint();
     }
 
     private void OnKeys(object sender, KeyEventArgs e)

@@ -92,6 +92,18 @@
         <StackPanel x:Name="PageHead" Grid.Row="2" Grid.Column="1" Margin="40,6,40,14">
             <TextBlock x:Name="PageTitle" Style="{StaticResource Display}" />
             <TextBlock x:Name="PageSub" Style="{StaticResource Body2}" FontSize="14" Margin="0,4,0,0" />
+            <!-- One quiet hint at a time: what to do next here. Closes for good with ✕ or once done. -->
+            <Border x:Name="HintBar" Margin="0,12,0,0" HorizontalAlignment="Left" CornerRadius="10" Padding="12,6,6,6"
+                    Background="{DynamicResource AccentSoft}" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xEA80;" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="HintText" FontSize="13" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="640" />
+                    <Button x:Name="HintAction" Style="{StaticResource LinkButton}" Margin="12,0,0,0" VerticalAlignment="Center" Click="OnHintAction" />
+                    <Button x:Name="HintClose" Style="{StaticResource IconButton}" Margin="6,0,0,0" Click="OnHintClose" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="10" />
+                    </Button>
+                </StackPanel>
+            </Border>
         </StackPanel>
 
         <!-- Sample-mode banner: makes it impossible to mistake sample data for real data. -->
@@ -519,7 +531,7 @@
                                             </StackPanel>
                                             <TextBlock Text="{Binding Line}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                                             <WrapPanel Margin="0,8,0,0">
-                                                <Border Style="{StaticResource Chip}" Visibility="{Binding FitVisible}" Background="{DynamicResource AccentSoft}">
+                                                <Border Style="{StaticResource Chip}" Visibility="{Binding FitVisible}" Background="{DynamicResource AccentSoft}" ToolTip="{Binding FitTip}">
                                                     <TextBlock Text="{Binding FitText}" Foreground="{DynamicResource Accent}" />
                                                 </Border>
                                                 <Border Style="{StaticResource Chip}" Visibility="{Binding RotaVisible}">

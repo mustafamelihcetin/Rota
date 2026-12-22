@@ -115,6 +115,17 @@ internal static class Finder
         return apps.FirstOrDefault(a => a.Url.Length > 0 && Text.NormalizeUrl(a.Url) == url)?.Stage;
     }
 
+    /// <summary>
+    /// How well a job suits the user. The base is the user's own choices (the fields, jobs and words picked in setup);
+    /// the CV can only lift it, never pull it down: a CV written for one job must not hide the other jobs one also wants.
+    /// </summary>
+    public static (int Total, int Choice, int? Cv) Match(Lead l)
+    {
+        var choice = Math.Clamp(l.Score, 0, 100);
+        var total = l.Fit is { } cv && cv > choice ? choice + (cv - choice) / 2 : choice;
+        return (total, choice, l.Fit);
+    }
+
     /// <summary>Recomputes CV fit for every job from the CVs in Rota.</summary>
     public static void RefreshFit(IReadOnlyList<CvProfile> cvs)
     {
@@ -153,7 +164,7 @@ internal static class Finder
             },
             Stage = Stage.Saved,
             Notes = Ui.T($"Found by Find jobs ({l.Source}).", $"İlan Bul buldu ({l.Source})."),
-            Fit = best.Fit ?? l.Fit,
+            Fit = Match(new Lead { Score = l.Score, Fit = best.Fit ?? l.Fit }).Total,
         };
     }
 
