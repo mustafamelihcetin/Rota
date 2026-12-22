@@ -1,7 +1,8 @@
 ﻿<Window x:Class="Rota.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Rota" Width="1220" Height="800" MinWidth="720" MinHeight="500"
+        xmlns:core="clr-namespace:Rota.Core;assembly=Rota.Core"
+        Title="{x:Static core:AppId.Name}" Width="1220" Height="800" MinWidth="720" MinHeight="500"
         WindowStartupLocation="CenterScreen" Icon="Assets/rota.ico" AllowDrop="True" Drop="OnFileDrop" DragOver="OnFileDragOver">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="48" GlassFrameThickness="-1" UseAeroCaptionButtons="True" ResizeBorderThickness="6" CornerRadius="0" />
@@ -18,69 +19,98 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="48" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="96" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <!-- Title bar -->
-        <Grid Margin="16,0,146,0" VerticalAlignment="Center">
+        <!-- Texture, in one place and never in the way: a few routes drawn in hairlines across the lower right,
+             Rota's counterpart of Kestrel's contour lines. Behind everything, not hit-testable. -->
+        <Grid Grid.RowSpan="4" Grid.ColumnSpan="2" Panel.ZIndex="-1" IsHitTestVisible="False" ClipToBounds="True">
+            <Viewbox Stretch="UniformToFill" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="900" Height="620" Margin="0,0,-80,-60">
+                <Canvas Width="900" Height="620">
+                    <Path Stroke="{DynamicResource Accent}" StrokeThickness="1.3" Opacity="0.14" StrokeDashArray="1 5" StrokeDashCap="Round"
+                          Data="M40,600 C180,520 210,420 330,400 C450,380 470,470 590,440 C710,410 720,300 860,260" />
+                    <Path Stroke="{DynamicResource Accent}" StrokeThickness="1.3" Opacity="0.12"
+                          Data="M120,640 C240,560 300,500 420,500 C540,500 580,560 700,520 C800,486 840,420 920,400" />
+                    <Path Stroke="{DynamicResource Accent}" StrokeThickness="1.3" Opacity="0.10"
+                          Data="M260,660 C360,600 420,580 520,590 C640,602 690,640 800,600 C860,578 890,540 940,520" />
+                    <Ellipse Canvas.Left="583" Canvas.Top="433" Width="14" Height="14" Stroke="{DynamicResource Accent}" StrokeThickness="1.3" Opacity="0.22" />
+                    <Ellipse Canvas.Left="853" Canvas.Top="253" Width="14" Height="14" Fill="{DynamicResource Accent}" Opacity="0.22" />
+                </Canvas>
+            </Viewbox>
+        </Grid>
+
+        <!-- Title bar: brand, search in the middle (Ctrl+K), Add on the right; Windows draws its own caption buttons. -->
+        <Grid Grid.ColumnSpan="2" Margin="14,0,146,0" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Image Source="Assets/rota.ico" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="Rota" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                <Image Source="Assets/rota-256.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="{x:Static core:AppId.Name}" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
-
-            <Border x:Name="Tabs" Grid.Column="1" CornerRadius="7" Padding="1" VerticalAlignment="Center"
-                    Background="{DynamicResource SubtleFillColorSecondaryBrush}" WindowChrome.IsHitTestVisibleInChrome="True">
-                <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
-                    <RadioButton x:Name="TodayTab" Style="{StaticResource Segment}" GroupName="View" IsChecked="True" Checked="OnView" />
-                    <RadioButton x:Name="BoardTab" Style="{StaticResource Segment}" GroupName="View" Checked="OnView" />
-                    <RadioButton x:Name="ListTab" Style="{StaticResource Segment}" GroupName="View" Checked="OnView" />
-                    <RadioButton x:Name="InsightsTab" Style="{StaticResource Segment}" GroupName="View" Checked="OnView" />
+            <Grid x:Name="SearchHost" Grid.Column="1" Width="440" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                <TextBox x:Name="Search" Height="32" Padding="34,0,64,0" VerticalContentAlignment="Center" FontSize="13" TextChanged="OnSearch" />
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="13" Margin="12,0,0,0" IsHitTestVisible="False"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Left" />
+                <TextBlock x:Name="SearchHint" Margin="35,0,0,1" FontSize="13" IsHitTestVisible="False" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Border Style="{StaticResource Badge}" HorizontalAlignment="Right" Margin="0,0,8,0" IsHitTestVisible="False">
+                    <TextBlock Text="Ctrl+K" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Border>
+            </Grid>
+            <Button x:Name="AddButton" Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}"
+                    WindowChrome.IsHitTestVisibleInChrome="True" Click="OnAdd">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="12" />
+                    <TextBlock x:Name="AddLabel" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
-            </Border>
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Grid Width="210" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <TextBox x:Name="Search" Padding="32,4,10,4" TextChanged="OnSearch" />
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="12" Margin="11,0,0,0" IsHitTestVisible="False"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Left" />
-                    <TextBlock x:Name="SearchHint" Margin="33,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                </Grid>
-                <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Margin="6,0,0,0" Click="OnSettings" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" />
-                </Button>
-                <Button x:Name="AddButton" Margin="6,0,0,0" Padding="12,5" Style="{StaticResource AccentButtonStyle}"
-                        WindowChrome.IsHitTestVisibleInChrome="True" Click="OnAdd">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" FontSize="12" />
-                        <TextBlock x:Name="AddLabel" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+            </Button>
         </Grid>
 
+        <!-- Navigation rail: one place to move between pages; settings at the bottom. -->
+        <DockPanel x:Name="Tabs" Grid.Row="1" Grid.RowSpan="3" Margin="6,4,6,10" LastChildFill="False">
+            <RadioButton x:Name="SettingsNav" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" Tag="&#xE713;" Click="OnSettings" GroupName="None" />
+            <StackPanel DockPanel.Dock="Top" KeyboardNavigation.DirectionalNavigation="Cycle">
+                <RadioButton x:Name="TodayTab" Style="{StaticResource NavItem}" Tag="&#xE80F;" GroupName="View" IsChecked="True" Checked="OnView" />
+                <RadioButton x:Name="BoardTab" Style="{StaticResource NavItem}" Tag="&#xF0E2;" GroupName="View" Checked="OnView" />
+                <RadioButton x:Name="ListTab" Style="{StaticResource NavItem}" Tag="&#xEA37;" GroupName="View" Checked="OnView" />
+                <RadioButton x:Name="InsightsTab" Style="{StaticResource NavItem}" Tag="&#xE9D9;" GroupName="View" Checked="OnView" />
+                <RadioButton x:Name="FindTab" Style="{StaticResource NavItem}" Tag="&#xE721;" GroupName="View" Checked="OnView" />
+                <RadioButton x:Name="DiscoverTab" Style="{StaticResource NavItem}" Tag="&#xE7C3;" GroupName="View" Checked="OnView" Visibility="Collapsed" />
+            </StackPanel>
+        </DockPanel>
+        <Button x:Name="SettingsButton" Visibility="Collapsed" />
+
+        <!-- Page header: one serif title per page and a line saying what it is for. -->
+        <StackPanel x:Name="PageHead" Grid.Row="2" Grid.Column="1" Margin="40,6,40,14">
+            <TextBlock x:Name="PageTitle" Style="{StaticResource Display}" />
+            <TextBlock x:Name="PageSub" Style="{StaticResource Body2}" FontSize="14" Margin="0,4,0,0" />
+        </StackPanel>
+
         <!-- Sample-mode banner: makes it impossible to mistake sample data for real data. -->
-        <Border x:Name="DemoBar" Grid.Row="1" Style="{StaticResource InfoBar}" Margin="24,0,24,8" Visibility="Collapsed">
+        <Border x:Name="DemoBar" Grid.Row="1" Grid.Column="1" Style="{StaticResource InfoBar}" Margin="40,0,40,8" Visibility="Collapsed">
             <DockPanel>
                 <Button x:Name="DemoExit" DockPanel.Dock="Right" Padding="12,4" Click="OnExitDemo" />
-                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0" Foreground="{DynamicResource Accent}" />
                 <TextBlock x:Name="DemoText" VerticalAlignment="Center" TextWrapping="Wrap" />
             </DockPanel>
         </Border>
 
         <!-- ───────────── Welcome (first run, no data) ───────────── -->
-        <ScrollViewer x:Name="WelcomeView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-            <StackPanel MaxWidth="720" Margin="32,40,32,32">
-                <Image Source="Assets/rota.ico" Width="56" Height="56" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
+        <ScrollViewer x:Name="WelcomeView" Grid.Row="3" Grid.Column="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel MaxWidth="760" Margin="40,36,40,32" HorizontalAlignment="Left">
+                <Image Source="Assets/rota-256.png" Width="56" Height="56" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock x:Name="WelcomeTitle" Style="{StaticResource PageTitle}" Margin="0,20,0,6" />
                 <TextBlock x:Name="WelcomeText" Style="{StaticResource Body2}" FontSize="14" />
                 <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-                    <Button x:Name="WelcomeAdd" Style="{StaticResource AccentButtonStyle}" Padding="18,8" Click="OnAdd" />
+                    <Button x:Name="WelcomeAdd" Style="{StaticResource PrimaryButton}" Padding="18,8" Click="OnAdd" />
                     <Button x:Name="WelcomeDemo" Padding="16,8" Margin="10,0,0,0" Click="OnDemo" />
                     <Button x:Name="WelcomeImport" Padding="16,8" Margin="10,0,0,0" Click="OnImportLegacy" Visibility="Collapsed" />
                 </StackPanel>
@@ -90,8 +120,8 @@
         </ScrollViewer>
 
         <!-- ───────────── Today ───────────── -->
-        <ScrollViewer x:Name="TodayView" Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="880" Margin="32,12,32,32">
+        <ScrollViewer x:Name="TodayView" Grid.Row="3" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="40,0,40,32">
                 <TextBlock x:Name="Greeting" Style="{StaticResource PageTitle}" />
                 <TextBlock x:Name="TodaySummary" Style="{StaticResource Body2}" FontSize="14" Margin="0,4,0,24" />
 
@@ -209,8 +239,8 @@
         </ScrollViewer>
 
         <!-- ───────────── Board ───────────── -->
-        <ScrollViewer x:Name="BoardView" Grid.Row="2" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-            <ItemsControl x:Name="Columns" Margin="20,8,20,18" Focusable="False">
+        <ScrollViewer x:Name="BoardView" Grid.Row="3" Grid.Column="1" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Columns" Margin="34,0,34,18" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -262,7 +292,7 @@
         </ScrollViewer>
 
         <!-- ───────────── List ───────────── -->
-        <Grid x:Name="ListPane" Grid.Row="2" Visibility="Collapsed" Margin="28,8,28,0">
+        <Grid x:Name="ListPane" Grid.Row="3" Grid.Column="1" Visibility="Collapsed" Margin="23,0,28,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -300,9 +330,6 @@
                                                     <ControlTemplate.Triggers>
                                                         <Trigger Property="IsMouseOver" Value="True">
                                                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                                                        </Trigger>
-                                                        <Trigger Property="IsKeyboardFocused" Value="True">
-                                                            <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>
@@ -343,10 +370,260 @@
         </Grid>
 
         <!-- ───────────── Insights ───────────── -->
-        <ScrollViewer x:Name="InsightsView" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="960" Margin="32,12,32,32">
-                <TextBlock x:Name="InsightsTitle" Style="{StaticResource PageTitle}" />
-                <TextBlock x:Name="InsightsSub" Style="{StaticResource Body2}" FontSize="14" Margin="0,4,0,24" />
+        <!-- Discover: jobs suggested by other apps on this PC (shown only when one is set up). -->
+        <ScrollViewer x:Name="DiscoverView" Grid.Row="3" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="40,0,40,32">
+                <ItemsControl x:Name="ProviderList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,24">
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Subtitle}" />
+                                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="{Binding ScanText}" Padding="12,5" Click="OnProviderScan" Tag="{Binding}" Visibility="{Binding ScanVisible}" />
+                                        <Button Content="{Binding OpenText}" Padding="12,5" Margin="8,0,0,0" Click="OnProviderOpen" Tag="{Binding}" Visibility="{Binding OpenVisible}" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Body2}" Visibility="{Binding EmptyVisible}" />
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding S.Role}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Line}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                                        <WrapPanel Margin="0,8,0,0">
+                                                            <Border Style="{StaticResource Chip}" Visibility="{Binding FitVisible}"><TextBlock Text="{Binding FitText}" /></Border>
+                                                            <Border Style="{StaticResource Chip}" Visibility="{Binding ScoreVisible}"><TextBlock Text="{Binding ScoreText}" /></Border>
+                                                        </WrapPanel>
+                                                        <TextBlock Text="{Binding S.Note}" Style="{StaticResource Body2}" Visibility="{Binding NoteVisible}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                                                        <Button Style="{StaticResource IconButton}" Click="OnSuggestionLink" Tag="{Binding}" ToolTip="{Binding LinkTip}" AutomationProperties.Name="{Binding LinkTip}">
+                                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8A7;" />
+                                                        </Button>
+                                                        <Button Style="{StaticResource IconButton}" Click="OnSuggestionDismiss" Tag="{Binding}" ToolTip="{Binding DismissTip}" AutomationProperties.Name="{Binding DismissTip}" Margin="4,0,0,0">
+                                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" />
+                                                        </Button>
+                                                        <Button Style="{StaticResource PrimaryButton}" Padding="12,5" Margin="8,0,0,0" Click="OnSuggestionSave" Tag="{Binding}" Content="{Binding SaveText}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ───────────── Find jobs ───────────── -->
+        <Grid x:Name="FindView" Grid.Row="3" Grid.Column="1" Visibility="Collapsed" Margin="40,0,40,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Action row: search now, what it is doing, filters for the open list. -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="FindLeadsTab" Style="{StaticResource TabPill}" GroupName="FindSub" IsChecked="True" Checked="OnFindSub" />
+                    <RadioButton x:Name="FindCompaniesTab" Style="{StaticResource TabPill}" GroupName="FindSub" Checked="OnFindSub" />
+                    <RadioButton x:Name="FindSourcesTab" Style="{StaticResource TabPill}" GroupName="FindSub" Checked="OnFindSub" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="20,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="FindStatus" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                    <ProgressBar x:Name="FindProgress" Height="3" Margin="0,6,0,0" Visibility="Collapsed" MaxWidth="360" HorizontalAlignment="Left" Width="360" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="FindSettingsButton" Style="{StaticResource IconButton}" Click="OnFindSettings" Margin="0,0,6,0">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" />
+                    </Button>
+                    <Button x:Name="FindStop" Padding="14,5" Margin="0,0,8,0" Click="OnFindStop" Visibility="Collapsed" />
+                    <Button x:Name="FindScan" Style="{StaticResource PrimaryButton}" Click="OnFindScan">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" FontSize="13" />
+                            <TextBlock x:Name="FindScanLabel" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Filters for the job list -->
+            <StackPanel x:Name="FindFilters" Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                <ComboBox x:Name="FindFilter" Width="190" SelectionChanged="OnFindFilter" />
+                <CheckBox x:Name="FindRemote" Style="{StaticResource ChoiceChip}" Margin="12,0,0,0" VerticalAlignment="Center" Click="OnFindFilter" />
+                <Grid Width="240" Margin="14,0,0,0">
+                    <TextBox x:Name="FindSearch" Padding="30,4,8,4" TextChanged="OnFindFilter" />
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="12" Margin="10,0,0,0" IsHitTestVisible="False" HorizontalAlignment="Left"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </StackPanel>
+
+            <!-- Jobs -->
+            <ScrollViewer x:Name="FindLeadsPane" Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,0,28">
+                    <Border x:Name="FindEmpty" Style="{StaticResource Card}" Padding="24,22" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock x:Name="FindEmptyTitle" Style="{StaticResource Subtitle}" />
+                            <TextBlock x:Name="FindEmptyText" Style="{StaticResource Body2}" FontSize="14" Margin="0,6,0,0" />
+                            <Button x:Name="FindSetupButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0" Click="OnFindSetup" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl x:Name="FindList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource CardButton}" Padding="16,14" Margin="0,0,0,8" Click="OnLeadOpen" Tag="{Binding}" ToolTip="{Binding OpenTip}"
+                                        AutomationProperties.Name="{Binding L.Title}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <!-- Company tile: its logo when known, else its initial on the accent tint. -->
+                                        <Border Width="44" Height="44" CornerRadius="10" Background="{DynamicResource AccentSoft}" VerticalAlignment="Top" ClipToBounds="True">
+                                            <Grid>
+                                                <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Border CornerRadius="10" Background="White" Visibility="{Binding LogoVisible}">
+                                                    <Image Source="{Binding Logo}" Margin="5" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="14,0,12,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Style="{StaticResource Badge}" Margin="0,0,8,0" Background="{DynamicResource AccentSoft}" Visibility="{Binding NewVisible}">
+                                                    <TextBlock Text="{Binding NewText}" FontSize="11" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
+                                                </Border>
+                                                <TextBlock Text="{Binding L.Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Line}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                            <WrapPanel Margin="0,8,0,0">
+                                                <Border Style="{StaticResource Chip}" Visibility="{Binding FitVisible}" Background="{DynamicResource AccentSoft}">
+                                                    <TextBlock Text="{Binding FitText}" Foreground="{DynamicResource Accent}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Chip}" Visibility="{Binding RotaVisible}">
+                                                    <TextBlock Text="{Binding RotaText}" />
+                                                </Border>
+                                                <ItemsControl ItemsSource="{Binding Reasons}" Focusable="False">
+                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Chip}"><TextBlock Text="{Binding}" /></Border></DataTemplate></ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding Note}" Style="{StaticResource Body2}" Visibility="{Binding NoteVisible}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Button Style="{StaticResource IconButton}" Click="OnLeadStar" Tag="{Binding}" ToolTip="{Binding StarTip}" AutomationProperties.Name="{Binding StarTip}" Margin="0,0,2,0">
+                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding StarGlyph}" Foreground="{Binding StarBrush}" />
+                                            </Button>
+                                            <Button Style="{StaticResource IconButton}" Click="OnLeadHide" Tag="{Binding}" ToolTip="{Binding HideTip}" AutomationProperties.Name="{Binding HideTip}">
+                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding HideGlyph}" />
+                                            </Button>
+                                            <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="OnLeadSave" Tag="{Binding}" Visibility="{Binding SaveVisible}" Content="{Binding SaveText}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Workplaces -->
+            <Grid x:Name="FindCompaniesPane" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <ComboBox x:Name="CompanyFilter" Width="230" SelectionChanged="OnCompanyFilter" />
+                    <TextBox x:Name="CompanySearch" Width="220" Margin="10,0,0,0" TextChanged="OnCompanyFilter" />
+                    <TextBlock x:Name="CompanyCount" Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <ListView x:Name="CompanyList" Grid.Row="1" MouseDoubleClick="OnCompanyOpen" BorderThickness="0" Background="Transparent" Margin="0,0,0,20">
+                    <ListView.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem x:Name="CmSite" Click="OnCompanySite" />
+                            <MenuItem x:Name="CmCareers" Click="OnCompanyCareers" />
+                            <MenuItem x:Name="CmEmail" Click="OnCompanyEmail" />
+                            <Separator />
+                            <MenuItem x:Name="CmHide" Click="OnCompanyHide" />
+                        </ContextMenu>
+                    </ListView.ContextMenu>
+                    <ListView.View>
+                        <GridView x:Name="CompanyColumns">
+                            <GridViewColumn Width="300" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Width="90" DisplayMemberBinding="{Binding Kind}" />
+                            <GridViewColumn Width="72" DisplayMemberBinding="{Binding Distance}" />
+                            <GridViewColumn Width="190" DisplayMemberBinding="{Binding Site}" />
+                            <GridViewColumn Width="80" DisplayMemberBinding="{Binding Careers}" />
+                            <GridViewColumn Width="64" DisplayMemberBinding="{Binding Jobs}" />
+                            <GridViewColumn Width="170" DisplayMemberBinding="{Binding Email}" />
+                            <GridViewColumn Width="110" DisplayMemberBinding="{Binding Scanned}" />
+                            <GridViewColumn Width="200" DisplayMemberBinding="{Binding Note}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </Grid>
+
+            <!-- Sources -->
+            <ScrollViewer x:Name="FindSourcesPane" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,0,28" MaxWidth="900" HorizontalAlignment="Left">
+                    <TextBlock x:Name="SourcesIntro" Style="{StaticResource Body2}" FontSize="14" Margin="0,0,0,14" />
+                    <Border Style="{StaticResource Card}" Padding="0">
+                        <ItemsControl x:Name="SourceList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Padding="18,12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{Binding Brush}" FontSize="16" HorizontalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding When}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <TextBlock x:Name="SourcesOut" Style="{StaticResource Caption}" Margin="0,14,0,0" TextTrimming="None" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <ScrollViewer x:Name="InsightsView" Grid.Row="3" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="40,0,40,32">
+                <TextBlock x:Name="InsightsTitle" Visibility="Collapsed" />
+                <TextBlock x:Name="InsightsSub" Visibility="Collapsed" />
 
                 <ItemsControl x:Name="Findings" Focusable="False" Margin="0,0,0,20">
                     <ItemsControl.ItemTemplate>
@@ -354,7 +631,7 @@
                             <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,8">
                                 <DockPanel>
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xEA80;" FontSize="16" Margin="0,0,14,0" VerticalAlignment="Top"
-                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                               Foreground="{DynamicResource Accent}" />
                                     <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap" />
                                 </DockPanel>
                             </Border>

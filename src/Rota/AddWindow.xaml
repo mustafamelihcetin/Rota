@@ -1,4 +1,4 @@
-<Window x:Class="Rota.AddWindow"
+﻿<Window x:Class="Rota.AddWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="680" Height="720" MinWidth="520" MinHeight="520" WindowStartupLocation="CenterOwner"
@@ -12,10 +12,10 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock x:Name="Heading" Margin="20,0,0,0" VerticalAlignment="Center" FontSize="13" />
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24,4,24,16">
+            <StackPanel Margin="32,0,32,16">
+                <TextBlock x:Name="Heading" Style="{StaticResource PageTitle}" Margin="0,0,0,18" />
                 <TextBlock x:Name="PasteLabel" Style="{StaticResource SectionTitle}" />
                 <TextBlock x:Name="PasteHelp" Style="{StaticResource Caption}" Margin="0,-6,0,10" TextWrapping="Wrap" TextTrimming="None" />
                 <TextBox x:Name="Paste" Height="96" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" />
@@ -92,7 +92,7 @@
         <Border Grid.Row="2" Padding="24,14" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 Background="{DynamicResource LayerFillColorDefaultBrush}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="SaveButton" Style="{StaticResource AccentButtonStyle}" Padding="20,6" IsDefault="False" Click="OnSave" />
+                <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Padding="20,6" IsDefault="False" Click="OnSave" />
                 <Button x:Name="CancelButton" Padding="20,6" Margin="8,0,0,0" IsCancel="True" />
             </StackPanel>
         </Border>

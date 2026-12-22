@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Job discovery: finds workplaces around the user, reads their career pages and job boards, and ranks the jobs. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.11.3" />
+    <PackageReference Include="Anthropic" Version="13.24.0" />
+  </ItemGroup>
+
+</Project>

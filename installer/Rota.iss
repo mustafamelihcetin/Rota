@@ -8,23 +8,40 @@
   #define SourceDir "..\artifacts\publish"
 #endif
 
+; /DDev: the development copy, a separate app next to the released one.
+#ifdef Dev
+  #define Name "Rota Dev"
+  #define Exe "RotaDev.exe"
+  #define Id "{{E91C64B8-5D2A-4B7F-8C03-F46A2D7E1B95}"
+#else
+  #define Name "Rota"
+  #define Exe "Rota.exe"
+  #define Id "{{A0790386-AADC-4D37-97C0-8CFB060CF0C9}"
+#endif
+
 [Setup]
-AppId={{A0790386-AADC-4D37-97C0-8CFB060CF0C9}
-AppName=Rota
+AppId={#Id}
+AppName={#Name}
 AppVersion={#AppVersion}
-AppVerName=Rota {#AppVersion}
+AppVerName={#Name} {#AppVersion}
 AppPublisher=Malthen
 AppPublisherURL=https://github.com/mustafamelihcetin/Rota
-DefaultDirName={autopf}\Rota
+DefaultDirName={autopf}\{#Name}
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
+#ifdef Dev
+OutputDir=..\artifacts\dev
+OutputBaseFilename=Rota-Dev-Setup
+SetupIconFile=..\src\Rota\Assets\dev\rota.ico
+#else
 OutputDir=..\artifacts
 OutputBaseFilename=Rota-Setup-{#AppVersion}
 SetupIconFile=..\src\Rota\Assets\rota.ico
-UninstallDisplayIcon={app}\Rota.exe
-UninstallDisplayName=Rota
+#endif
+UninstallDisplayIcon={app}\{#Exe}
+UninstallDisplayName={#Name}
 WizardStyle=modern dynamic
 WizardSmallImageFile=small-light-55.bmp,small-light-110.bmp
 WizardSmallImageFileDynamicDark=small-dark-55.bmp,small-dark-110.bmp
@@ -34,7 +51,11 @@ DisableFinishedPage=yes
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 ShowLanguageDialog=auto
+#ifdef Dev
+Compression=lzma2/fast
+#else
 Compression=lzma2/ultra64
+#endif
 SolidCompression=yes
 CloseApplications=force
 RestartApplications=no
@@ -51,11 +72,14 @@ tr.ReadyLabel2b=Kur'a tıkla. Birkaç saniye sürer, sonra Rota kendiliğinden a
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Rota"; Filename: "{app}\Rota.exe"
-Name: "{autodesktop}\Rota"; Filename: "{app}\Rota.exe"
+Name: "{autoprograms}\{#Name}"; Filename: "{app}\{#Exe}"
+Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Exe}"
 
 [Run]
-Filename: "{app}\Rota.exe"; Flags: nowait skipifsilent
+Filename: "{app}\{#Exe}"; Flags: nowait skipifsilent
+
+[UninstallRun]
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""{#Name} – günlük kontrol"" /F"; Flags: runhidden; RunOnceId: "DelDaily"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

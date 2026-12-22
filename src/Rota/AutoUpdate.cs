@@ -33,6 +33,8 @@ static class AutoUpdate
     {
         if (_started) return;
         _started = true;
+        // The development copy must never be replaced by a release, or install one next to the released copy.
+        if (Rota.Core.AppId.IsDev) return;
         // Only an installed copy updates itself; a build run from the source tree never does.
         if (Environment.ProcessPath is not { } exe || !exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\Programs\\", StringComparison.OrdinalIgnoreCase)) return;
         Application.Current.Exit += (_, _) => InstallPending();

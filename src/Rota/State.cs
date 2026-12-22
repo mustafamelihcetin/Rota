@@ -9,7 +9,7 @@ namespace Rota;
 /// </summary>
 internal sealed class State
 {
-    public static readonly string DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rota");
+    public static readonly string DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Rota.Core.AppId.Name);
 
     public Store Store { get; } = new(DataFolder);
     public RotaData Data { get; private set; }
@@ -19,6 +19,40 @@ internal sealed class State
     {
         Data = Store.Load();
         if (demo) EnterDemo();
+        try { Suggestions.Announce(DataFolder); } catch (IOException) { }
+        LoadSuggestions(save: true);
+    }
+
+    /// <summary>Apps on this PC that suggest jobs (see Suggestions). Empty for almost everyone; then Discover stays hidden.</summary>
+    public List<Provider> Providers { get; private set; } = [];
+
+    /// <summary>Reads the inbox (adds its jobs as Saved) and the providers' lists.</summary>
+    public void LoadSuggestions(bool save = false)
+    {
+        var added = 0;
+        try { added = Suggestions.ImportInbox(DataFolder, Data, Today); } catch (IOException) { }
+        Providers = Suggestions.LoadProviders(DataFolder);
+        if (added > 0 && !IsDemo) Store.Save(Data);
+        if (!save) Changed?.Invoke();
+    }
+
+    public int OpenSuggestions => IsDemo ? 0 : Providers.Sum(p => p.Open(Data.Applications).Count());
+
+    /// <summary>Accepting a suggestion adds it as a Saved application and tells the provider.</summary>
+    public JobApplication Accept(Provider p, Suggestion s)
+    {
+        var a = s.ToApplication(p.Name);
+        p.Saved.Add(s.Id);
+        try { Suggestions.SaveDecisions(p); } catch (IOException) { }
+        Add(a);
+        return a;
+    }
+
+    public void Dismiss(Provider p, Suggestion s)
+    {
+        p.Dismissed.Add(s.Id);
+        try { Suggestions.SaveDecisions(p); } catch (IOException) { }
+        Changed?.Invoke();
     }
 
     public bool IsDemo => _demo is not null;

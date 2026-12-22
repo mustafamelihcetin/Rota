@@ -32,6 +32,8 @@ public sealed class JobApplication
     public DateOnly Created { get; set; }
     public DateOnly? AppliedOn { get; set; }
     public DateOnly? Deadline { get; set; }
+    /// <summary>Set when a saved posting's page says it was taken down (checked by the morning search).</summary>
+    public DateOnly? PostingGoneOn { get; set; }
     public DateOnly? LastContact { get; set; }
     public DateOnly? InterviewOn { get; set; }
     public DateOnly? SnoozedUntil { get; set; }

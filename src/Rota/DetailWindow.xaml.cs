@@ -80,7 +80,7 @@ public partial class DetailWindow : Window
         var late = n.Due < _s.Today;
         NextGlyph.Text = Glyph(n.Kind);
         NextText.Text = T("Next: ", "Sıradaki: ") + $"{StepText(n.Kind)} · {Relative(n.Due, _s.Today)}";
-        NextGlyph.Foreground = NextText.Foreground = late ? Critical : Res("AccentTextFillColorPrimaryBrush", "#005FB8");
+        NextGlyph.Foreground = NextText.Foreground = late ? Critical : Res("Accent", "#005FB8");
         OpenLink.IsEnabled = Uri.IsWellFormedUriString(_a.Url, UriKind.Absolute);
     }
 

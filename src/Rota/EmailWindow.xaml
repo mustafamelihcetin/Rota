@@ -24,7 +24,7 @@
         <Border Grid.Row="2" Padding="24,14" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 Background="{DynamicResource LayerFillColorDefaultBrush}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="ApplyButton" Style="{StaticResource AccentButtonStyle}" Padding="20,6" Click="OnApply" IsDefault="True" />
+                <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Padding="20,6" Click="OnApply" IsDefault="True" />
                 <Button x:Name="CancelButton" Padding="20,6" Margin="8,0,0,0" IsCancel="True" />
             </StackPanel>
         </Border>

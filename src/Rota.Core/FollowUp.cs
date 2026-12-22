@@ -1,6 +1,6 @@
 namespace Rota.Core;
 
-public enum NextKind { ApplyBeforeDeadline, FollowUp, ThankYou, ConsiderSilent, Prepare, RespondToOffer }
+public enum NextKind { ApplyBeforeDeadline, FollowUp, ThankYou, ConsiderSilent, Prepare, RespondToOffer, PostingGone }
 
 /// <summary>The one thing to do next for an application, and when.</summary>
 public sealed record NextStep(NextKind Kind, DateOnly Due, int DaysWaiting);
@@ -26,6 +26,8 @@ public static class FollowUp
     {
         switch (a.Stage)
         {
+            case Stage.Saved when a.PostingGoneOn is { } gone:
+                return new NextStep(NextKind.PostingGone, gone, 0);
             case Stage.Saved:
                 return a.Deadline is { } d ? new NextStep(NextKind.ApplyBeforeDeadline, d.AddDays(-1), 0) : null;
             case Stage.Offer:
@@ -57,6 +59,7 @@ public static class FollowUp
             case NextKind.FollowUp: a.FollowUps++; a.LastContact = today; break;
             case NextKind.ThankYou: a.LastContact = today; break;
             case NextKind.ConsiderSilent: a.MoveTo(Stage.Silent, today); break;
+            case NextKind.PostingGone: a.MoveTo(Stage.Withdrawn, today); break;
             case NextKind.ApplyBeforeDeadline: a.MoveTo(Stage.Applied, today); break;
         }
         a.SnoozedUntil = null;

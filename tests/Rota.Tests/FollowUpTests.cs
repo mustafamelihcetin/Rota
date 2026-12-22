@@ -54,4 +54,13 @@ public class FollowUpTests
     {
         Assert.Null(FollowUp.Next(new JobApplication { Stage = Stage.Rejected }, Today));
     }
+
+    [Fact]
+    public void A_removed_saved_posting_offers_to_close()
+    {
+        var a = new JobApplication { Company = "X", Stage = Stage.Saved, PostingGoneOn = Today };
+        Assert.Equal(NextKind.PostingGone, FollowUp.Next(a, Today)!.Kind);
+        FollowUp.Complete(a, NextKind.PostingGone, Today);
+        Assert.Equal(Stage.Withdrawn, a.Stage);
+    }
 }

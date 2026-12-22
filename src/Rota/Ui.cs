@@ -54,6 +54,7 @@ internal static class Ui
         NextKind.FollowUp => T("Follow up", "Takip et"),
         NextKind.ThankYou => T("Send a thank-you", "Teşekkür yaz"),
         NextKind.ConsiderSilent => T("Close it?", "Kapatılsın mı?"),
+        NextKind.PostingGone => T("Posting removed", "İlan kaldırılmış"),
         NextKind.Prepare => T("Prepare", "Hazırlan"),
         _ => T("Reply to the offer", "Teklife yanıt ver"),
     };
@@ -61,7 +62,7 @@ internal static class Ui
     public static string Glyph(NextKind k) => k switch
     {
         NextKind.FollowUp => "", NextKind.ThankYou => "", NextKind.Prepare => "",
-        NextKind.ApplyBeforeDeadline => "", NextKind.ConsiderSilent => "", _ => "",
+        NextKind.ApplyBeforeDeadline => "", NextKind.ConsiderSilent => "", NextKind.PostingGone => "\uE7BA", _ => "",
     };
 
     public static string Relative(DateOnly d, DateOnly today)

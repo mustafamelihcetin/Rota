@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rota.Core\Rota.Core.csproj" />
+    <ProjectReference Include="..\..\src\Rota.Discover\Rota.Discover.csproj" />
   </ItemGroup>
 
 </Project>

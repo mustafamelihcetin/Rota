@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Rota.Core/Rota.Core.csproj" />
+    <Project Path="src/Rota.Discover/Rota.Discover.csproj" />
     <Project Path="src/Rota/Rota.csproj" />
   </Folder>
   <Folder Name="/tests/">

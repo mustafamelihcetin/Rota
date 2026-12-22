@@ -540,3 +540,6 @@ CLAUDE.local.md
 *.dmp
 *.bak
 *.log
+
+# Private job-board list (kept in the private repo)
+src/Rota.Discover/Private/

@@ -35,8 +35,8 @@ public sealed class Dialog : Window
         {
             MessageBoxImage.Warning => ("", "SystemFillColorCautionBrush"),
             MessageBoxImage.Error => ("", "SystemFillColorCriticalBrush"),
-            MessageBoxImage.Question => ("", "AccentFillColorDefaultBrush"),
-            _ => ("", "AccentFillColorDefaultBrush"),
+            MessageBoxImage.Question => ("", "Accent"),
+            _ => ("", "Accent"),
         };
         var stack = new StackPanel { Margin = new Thickness(28, 26, 28, 22), MaxWidth = 460 };
         var tint = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(10), Opacity = 0.16 };
@@ -72,7 +72,7 @@ public sealed class Dialog : Window
         foreach (var (r, label) in choices)
         {
             var btn = new Button { Content = label, MinWidth = 104, Padding = new Thickness(18, 7, 18, 7), Margin = new Thickness(8, 0, 0, 0), IsDefault = r == primary, IsCancel = r == cautious };
-            if (r == choices[^1].r && Application.Current.TryFindResource("AccentButtonStyle") is Style s) btn.Style = s;
+            if (r == choices[^1].r && Application.Current.TryFindResource("PrimaryButton") is Style s) btn.Style = s;
             btn.Click += (_, _) => { _result = r; Close(); };
             row.Children.Add(btn);
         }

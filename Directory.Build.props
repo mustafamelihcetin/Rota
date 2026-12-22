@@ -4,4 +4,8 @@
     <Company>Malthen</Company>
     <Copyright>© Malthen</Copyright>
   </PropertyGroup>
+  <!-- -p:Dev=true builds "Rota Dev", a separate app for development (see Rota.Core\AppId.cs). -->
+  <PropertyGroup Condition="'$(Dev)' == 'true'">
+    <DefineConstants>$(DefineConstants);DEV</DefineConstants>
+  </PropertyGroup>
 </Project>

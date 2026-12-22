@@ -1,20 +1,27 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <IconFolder>Assets\</IconFolder>
+    <IconFolder Condition="'$(Dev)' == 'true'">Assets\dev\</IconFolder>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationIcon>Assets\rota.ico</ApplicationIcon>
+    <ApplicationIcon>$(IconFolder)rota.ico</ApplicationIcon>
     <AssemblyName>Rota</AssemblyName>
-    <Product>Rota</Product>
+    <AssemblyName Condition="'$(Dev)' == 'true'">RotaDev</AssemblyName>
+    <Product>$(AssemblyName)</Product>
     <Description>A private, local-first job application tracker</Description>
     <Version>0.2.3</Version>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
 
   <!-- WinForms is used only for the tray notification; keep WPF type names unambiguous. -->
   <ItemGroup>
@@ -23,11 +30,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\rota.ico" />
+    <Resource Include="$(IconFolder)rota.ico" Link="Assets\rota.ico" />
+    <Resource Include="$(IconFolder)rota-256.png" Link="Assets\rota-256.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Fonts\DMSerifDisplay-Regular.ttf" />
+    <None Include="Fonts\OFL-DMSerifDisplay.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Rota.Core\Rota.Core.csproj" />
+    <ProjectReference Include="..\Rota.Discover\Rota.Discover.csproj" />
   </ItemGroup>
 
 </Project>

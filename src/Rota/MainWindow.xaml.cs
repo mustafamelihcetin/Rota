@@ -19,12 +19,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         ApplyTexts();
         _s.Changed += Render;
+        InitFind();
+        WatchSuggestions();
         Render();
         switch (view)
         {
             case "board": BoardTab.IsChecked = true; break;
             case "list": ListTab.IsChecked = true; break;
             case "insights": InsightsTab.IsChecked = true; break;
+            case "find": FindTab.IsChecked = true; break;
         }
         PreviewKeyDown += OnKeys;
 
@@ -36,6 +39,8 @@ public partial class MainWindow : Window
             if (oi > 0 && oi + 1 < args.Length && _s.Apps.FirstOrDefault(a => a.Company.StartsWith(args[oi + 1], StringComparison.OrdinalIgnoreCase)) is { } app)
                 Open(app, oi + 2 < args.Length && int.TryParse(args[oi + 2], out var t) ? t : 0);
             else if (args.Contains("--add")) OnAdd(this, new RoutedEventArgs());
+            else if (args.Contains("--settings")) OnSettings(this, new RoutedEventArgs());
+            else if (args.Contains("--find-setup")) new FinderSetupWindow(false) { Owner = this }.ShowDialog();
         };
     }
 
@@ -45,8 +50,12 @@ public partial class MainWindow : Window
         BoardTab.Content = T("Board", "Pano");
         ListTab.Content = T("List", "Liste");
         InsightsTab.Content = T("Insights", "İçgörüler");
+        FindTab.Content = T("Find jobs", "İlan Bul");
+        DiscoverTab.Content = T("Discover", "Keşfet");
+        SettingsNav.Content = T("Settings", "Ayarlar");
+        FindTab.ToolTip = "Ctrl+5"; DiscoverTab.ToolTip = "Ctrl+6";
         TodayTab.ToolTip = "Ctrl+1"; BoardTab.ToolTip = "Ctrl+2"; ListTab.ToolTip = "Ctrl+3"; InsightsTab.ToolTip = "Ctrl+4";
-        SearchHint.Text = T("Search  (Ctrl+F)", "Ara  (Ctrl+F)");
+        SearchHint.Text = T("Search applications", "Başvurularda ara");
         AutomationSet(Search, T("Search applications", "Başvurularda ara"));
         AddLabel.Text = T("Add", "Ekle");
         AddButton.ToolTip = T("Add an application (Ctrl+N)", "Başvuru ekle (Ctrl+N)");
@@ -92,7 +101,7 @@ public partial class MainWindow : Window
     private static Border Tile(string glyph, string title, string text)
     {
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 20, Foreground = Res("AccentTextFillColorPrimaryBrush", "#005FB8") });
+        sp.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 20, Foreground = Res("Accent", "#005FB8") });
         sp.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
         sp.Children.Add(new TextBlock { Text = text, FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Secondary });
         var b = new Border { Child = sp, Padding = new Thickness(18, 16, 18, 16), Margin = new Thickness(6) };
@@ -106,10 +115,8 @@ public partial class MainWindow : Window
     {
         var empty = _s.Apps.Count == 0;
         DemoBar.Visibility = _s.IsDemo ? Visibility.Visible : Visibility.Collapsed;
-        Tabs.Visibility = empty ? Visibility.Hidden : Visibility.Visible;
+        Tabs.Visibility = Visibility.Visible; // the rail stays: Find jobs is useful before the first application
         WelcomeImport.Visibility = File.Exists(LegacyImport.DefaultPath) ? Visibility.Visible : Visibility.Collapsed;
-        OnView(this, new RoutedEventArgs());
-
         var q = Search.Text.Trim();
         var apps = _s.Apps.Where(a => q.Length == 0
             || a.Company.Contains(q, StringComparison.CurrentCultureIgnoreCase)
@@ -121,6 +128,8 @@ public partial class MainWindow : Window
             .OrderBy(a => _s.Next(a)?.Due ?? DateOnly.MaxValue).Select(Card).ToList())).ToList();
         Rows.ItemsSource = apps.OrderBy(a => Order(a.Stage)).ThenByDescending(a => a.AppliedOn ?? a.Created).Select(Card).ToList();
         RenderInsights();
+        RenderDiscover();
+        OnView(this, new RoutedEventArgs()); // last: the Today title is the greeting set above
     }
 
     private void RenderToday(List<JobApplication> apps)
@@ -163,7 +172,7 @@ public partial class MainWindow : Window
         WeekBars.ItemsSource = weekly.Select((c, i) => new
         {
             Height = Math.Max(2.0, 52.0 * c / max),
-            Fill = i == weekly.Length - 1 ? Res("AccentFillColorDefaultBrush", "#005FB8") : Res("ControlStrongFillColorDefaultBrush", "#8A8A8A"),
+            Fill = i == weekly.Length - 1 ? Res("Accent", "#005FB8") : Res("ControlStrongFillColorDefaultBrush", "#8A8A8A"),
             Tip = (i == weekly.Length - 1 ? T("This week", "Bu hafta") : T($"{weekly.Length - 1 - i} weeks ago", $"{weekly.Length - 1 - i} hafta önce")) + $": {c}",
         }).ToList();
 
@@ -201,7 +210,7 @@ public partial class MainWindow : Window
         var rates = Insights.RatesBy(apps, a => a.Source.ToString());
         if (rates.Count == 0) SourceBars.Items.Add(new TextBlock { Text = T("No sent applications yet.", "Henüz gönderilmiş başvuru yok."), Foreground = Secondary, FontSize = 12 });
         foreach (var r in rates)
-            SourceBars.Items.Add(Bar(Insights.SourceName(r.Key, Turkish), $"%{r.ResponseRate * 100:0}  ·  {r.Responded}/{r.Sent}", r.ResponseRate, Res("AccentFillColorDefaultBrush", "#005FB8")));
+            SourceBars.Items.Add(Bar(Insights.SourceName(r.Key, Turkish), $"%{r.ResponseRate * 100:0}  ·  {r.Responded}/{r.Sent}", r.ResponseRate, Res("Accent", "#005FB8")));
 
         var offers = apps.Where(a => a.Stage == Stage.Offer).ToList();
         OffersEmpty.Text = T("When you get offers, they appear here side by side — salary, mode, location and fit.", "Teklif aldığında burada yan yana görünür: maaş, çalışma şekli, konum ve uyum.");
@@ -260,19 +269,35 @@ public partial class MainWindow : Window
     private void OnView(object sender, RoutedEventArgs e)
     {
         if (TodayView is null || _s is null) return;
-        var welcome = _s.Apps.Count == 0;
-        WelcomeView.Visibility = welcome ? Visibility.Visible : Visibility.Collapsed;
-        TodayView.Visibility = !welcome && TodayTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        BoardView.Visibility = !welcome && BoardTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ListPane.Visibility = !welcome && ListTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        InsightsView.Visibility = !welcome && InsightsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        var empty = _s.Apps.Count == 0;
+        var today = TodayTab.IsChecked == true;
+        WelcomeView.Visibility = empty && today ? Visibility.Visible : Visibility.Collapsed;
+        TodayView.Visibility = !empty && today ? Visibility.Visible : Visibility.Collapsed;
+        BoardView.Visibility = BoardTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ListPane.Visibility = ListTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        InsightsView.Visibility = InsightsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DiscoverView.Visibility = DiscoverTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        FindView.Visibility = FindTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SearchHost.Visibility = FindTab.IsChecked == true || DiscoverTab.IsChecked == true ? Visibility.Hidden : Visibility.Visible;
+
+        // One serif title per page, and a line on what the page is for.
+        (PageTitle.Text, PageSub.Text) =
+            today ? (empty ? "" : Greeting.Text, empty ? "" : TodaySummary.Text)
+            : BoardTab.IsChecked == true ? (T("Board", "Pano"), T("Every application by stage. Drag a card to move it.", "Her başvuru aşamasıyla. Kartı sürükleyerek taşı."))
+            : ListTab.IsChecked == true ? (T("List", "Liste"), T("All applications in one table.", "Tüm başvurular tek tabloda."))
+            : InsightsTab.IsChecked == true ? (T("Insights", "İçgörüler"), T("What works in your search, from your own numbers.", "Kendi sayılarından, aramanda neyin işe yaradığı."))
+            : FindTab.IsChecked == true ? (T("Find jobs", "İlan Bul"), FindSubtitle())
+            : (T("Discover", "Keşfet"), T("Jobs other apps on this PC suggest.", "Bu bilgisayardaki diğer uygulamaların önerdiği ilanlar."));
+        PageHead.Visibility = PageTitle.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Greeting.Visibility = Visibility.Collapsed; TodaySummary.Visibility = Visibility.Collapsed;
     }
 
     private void OnKeys(object sender, KeyEventArgs e)
     {
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
-        RadioButton? tab = e.Key switch { Key.D1 => TodayTab, Key.D2 => BoardTab, Key.D3 => ListTab, Key.D4 => InsightsTab, _ => null };
-        if (tab is null || _s.Apps.Count == 0) return;
+        RadioButton? tab = e.Key switch { Key.D1 => TodayTab, Key.D2 => BoardTab, Key.D3 => ListTab, Key.D4 => InsightsTab, Key.D5 => FindTab, Key.D6 when DiscoverTab.IsVisible => DiscoverTab, _ => null };
+        if (e.Key == Key.K) { Search.Focus(); Search.SelectAll(); e.Handled = true; return; }
+        if (tab is null) return;
         tab.IsChecked = true; tab.Focus(); e.Handled = true;
     }
 
@@ -290,7 +315,11 @@ public partial class MainWindow : Window
         if (w.ShowDialog() == true && w.Result is { } a) Open(a);
     }
 
-    private void OnSettings(object sender, RoutedEventArgs e) => new SettingsWindow(_s) { Owner = this }.ShowDialog();
+    private void OnSettings(object sender, RoutedEventArgs e)
+    {
+        SettingsNav.IsChecked = false; // a rail button, not a page
+        new SettingsWindow(_s) { Owner = this }.ShowDialog();
+    }
 
     private void OnDemo(object sender, RoutedEventArgs e) { _s.EnterDemo(); Render(); }
     private void OnExitDemo(object sender, RoutedEventArgs e) => _s.ExitDemo();
@@ -309,6 +338,7 @@ public partial class MainWindow : Window
     /// <summary>The row's main action: drafts a message, opens prep, or does the step.</summary>
     private void OnAgendaPrimary(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
         if (((FrameworkElement)sender).Tag is not AgendaItem i) return;
         switch (i.Step.Kind)
         {
@@ -320,12 +350,14 @@ public partial class MainWindow : Window
 
     private void OnAgendaSnooze(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
         if (((FrameworkElement)sender).Tag is not AgendaItem i) return;
         FollowUp.Snooze(i.App, _s.Today); _s.Save();
     }
 
     private void OnAgendaDone(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
         if (((FrameworkElement)sender).Tag is not AgendaItem i) return;
         FollowUp.Complete(i.App, i.Step.Kind, _s.Today);
         if (i.Step.Kind == NextKind.Prepare || i.Step.Kind == NextKind.RespondToOffer) FollowUp.Snooze(i.App, _s.Today, 1);
@@ -393,7 +425,7 @@ public partial class MainWindow : Window
         {
             App = a; Step = s;
             var late = s.Due < today;
-            Accent = late ? Critical : s.Kind is NextKind.Prepare or NextKind.ThankYou or NextKind.RespondToOffer ? Caution : Res("AccentTextFillColorPrimaryBrush", "#005FB8");
+            Accent = late ? Critical : s.Kind is NextKind.Prepare or NextKind.ThankYou or NextKind.RespondToOffer ? Caution : Res("Accent", "#005FB8");
             Tint = Ui.Tint(Accent, 40);
             WhenBrush = late ? Critical : Secondary;
             Glyph = Ui.Glyph(s.Kind);
@@ -407,6 +439,7 @@ public partial class MainWindow : Window
                 NextKind.Prepare => T($"Interview {Relative(a.InterviewOn!.Value, today)}. Questions from the posting are ready.", $"Görüşme {Relative(a.InterviewOn!.Value, today)}. İlandan çıkan sorular hazır."),
                 NextKind.ApplyBeforeDeadline => T($"Deadline {Date(a.Deadline)}", $"Son gün {Date(a.Deadline)}") + (a.Fit is { } f ? T($" · {f}% fit", $" · %{f} uyum") : ""),
                 NextKind.ConsiderSilent => T($"{s.DaysWaiting} days of silence. Closing it frees your head.", $"{s.DaysWaiting} gündür ses yok. Kapatmak aklını rahatlatır."),
+                NextKind.PostingGone => T("The company took the posting down. Close it, or keep it if you still want to reach them.", "Şirket ilanı kaldırmış. Kapatabilir ya da yine de ulaşmak istersen tutabilirsin."),
                 _ => T("Ask for a few days if you need them.", "Gerekirse birkaç gün süre iste."),
             };
             PrimaryText = s.Kind switch
@@ -451,6 +484,107 @@ public partial class MainWindow : Window
         public List<CardVm> Items { get; } = items;
         public string Empty { get; } = T("Drag a card here", "Kartı buraya sürükle");
         public Visibility EmptyVisible { get; } = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ───────────── Discover (suggestions from other apps on this PC) ─────────────
+
+    private System.Windows.Threading.DispatcherTimer? _suggestTimer;
+
+    /// <summary>Picks up inbox files and provider updates while Rota is open (debounced: apps write a few files at once).</summary>
+    private void WatchSuggestions()
+    {
+        try
+        {
+            Directory.CreateDirectory(State.DataFolder);
+            var w = new FileSystemWatcher(State.DataFolder, "*.json") { IncludeSubdirectories = true, EnableRaisingEvents = true };
+            _suggestTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _suggestTimer.Tick += (_, _) => { _suggestTimer.Stop(); _s.LoadSuggestions(); };
+            void Kick(object _, FileSystemEventArgs e)
+            {
+                if (!e.FullPath.Contains(Path.DirectorySeparatorChar + "inbox") && !e.FullPath.Contains(Path.DirectorySeparatorChar + "providers")) return;
+                if (e.Name?.EndsWith("decisions.json") == true) return; // our own writes
+                Dispatcher.BeginInvoke(() => { _suggestTimer.Stop(); _suggestTimer.Start(); });
+            }
+            w.Created += Kick; w.Changed += Kick; w.Renamed += (o, e) => Kick(o, e);
+            Closed += (_, _) => w.Dispose();
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { }
+    }
+
+    private void RenderDiscover()
+    {
+        var providers = _s.IsDemo ? [] : _s.Providers;
+        DiscoverTab.Visibility = providers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var open = _s.OpenSuggestions;
+        DiscoverTab.Content = open > 0 ? $"{T("Discover", "Keşfet")} ({open})" : T("Discover", "Keşfet");
+        if (providers.Count == 0 && DiscoverTab.IsChecked == true) TodayTab.IsChecked = true;
+        ProviderList.ItemsSource = providers.Select(p => new ProviderVm(p, p.Open(_s.Data.Applications).OrderByDescending(x => x.Fit ?? 0).ThenByDescending(x => x.Score ?? 0).Select(x => new SuggestionVm(p, x)).ToList())).ToList();
+    }
+
+    private void OnSuggestionSave(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var vm = (SuggestionVm)((FrameworkElement)sender).Tag;
+        _s.Accept(vm.P, vm.S);
+    }
+
+    private void OnSuggestionDismiss(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var vm = (SuggestionVm)((FrameworkElement)sender).Tag;
+        _s.Dismiss(vm.P, vm.S);
+    }
+
+    private void OnSuggestionLink(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var vm = (SuggestionVm)((FrameworkElement)sender).Tag;
+        if (Uri.TryCreate(vm.S.Url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https")
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(u.ToString()) { UseShellExecute = true });
+    }
+
+    private void OnProviderOpen(object sender, RoutedEventArgs e) => StartProvider(((ProviderVm)((FrameworkElement)sender).Tag).P, "");
+
+    private void OnProviderScan(object sender, RoutedEventArgs e)
+    {
+        var vm = (ProviderVm)((FrameworkElement)sender).Tag;
+        if (StartProvider(vm.P, vm.P.ScanArgs)) ((Button)sender).IsEnabled = false; // the list refreshes itself when results arrive
+    }
+
+    private bool StartProvider(Provider p, string args)
+    {
+        if (p.Launch.Length == 0 || !File.Exists(p.Launch)) return false;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(p.Launch, args) { UseShellExecute = true });
+        return true;
+    }
+
+    public sealed class ProviderVm(Provider p, List<SuggestionVm> items)
+    {
+        public Provider P { get; } = p;
+        public List<SuggestionVm> Items { get; } = items;
+        public string Title => P.Name;
+        public string Subtitle => (P.Updated is { } u ? T($"Updated {u:g}", $"Güncellendi: {u:d MMM HH:mm}") : "") + $" · {Items.Count} " + T("suggestions", "öneri");
+        public string ScanText => T("Search now", "Şimdi tara");
+        public string OpenText => T("Open", "Aç");
+        public Visibility ScanVisible => P.ScanArgs.Length > 0 && File.Exists(P.Launch) ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility OpenVisible => File.Exists(P.Launch) ? Visibility.Visible : Visibility.Collapsed;
+        public string EmptyText => T("Nothing new right now.", "Şu an yeni öneri yok.");
+        public Visibility EmptyVisible => Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public sealed class SuggestionVm(Provider p, Suggestion s)
+    {
+        public Provider P { get; } = p;
+        public Suggestion S { get; } = s;
+        public string Line => string.Join("  ·  ", new[] { S.Company, S.Remote ? T("Remote", "Uzaktan") : S.Location, S.Source }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        public string FitText => T($"CV fit {S.Fit}%", $"CV uyumu %{S.Fit}");
+        public Visibility FitVisible => S.Fit is > 0 ? Visibility.Visible : Visibility.Collapsed;
+        public string ScoreText => T($"Match {S.Score}", $"Uygunluk {S.Score}");
+        public Visibility ScoreVisible => S.Score is > 0 ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility NoteVisible => S.Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        public string SaveText => T("Save", "Kaydet");
+        public string LinkTip => T("Open the posting", "İlanı aç");
+        public string DismissTip => T("Not interested", "İlgilenmiyorum");
     }
 
     public sealed class CardVm
