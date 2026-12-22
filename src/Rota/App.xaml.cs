@@ -56,7 +56,8 @@ public partial class App : Application
         Resources["TextOnAccentFillColorPrimaryBrush"] = new System.Windows.Media.SolidColorBrush(C(dark ? "#1E1250" : "#FFFFFF"));
         // Light theme: a calm, slightly cool grey instead of glass. Mica over a warm wallpaper turned the window
         // cream and bright; this sits lower and lets the white cards and dark text carry the contrast.
-        _canvas = dark ? null : new System.Windows.Media.SolidColorBrush(C("#ECEBF0"));
+        // Both themes paint a solid canvas: under glass Windows still drew its own caption buttons beside Rota's.
+        _canvas = new System.Windows.Media.SolidColorBrush(C(dark ? "#1D1C22" : "#ECEBF0"));
         _dark = dark;
         foreach (Window w in Windows) Paint(w);
         (MainWindow as MainWindow)?.Refresh();
