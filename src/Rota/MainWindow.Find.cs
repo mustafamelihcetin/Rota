@@ -77,7 +77,7 @@ public partial class MainWindow
         var set = d.Settings;
         var setup = set.SetupDone;
         FindScan.IsEnabled = setup && !Finder.Busy;
-        FindFilters.Visibility = setup ? Visibility.Visible : Visibility.Collapsed;
+        FindFilters.Visibility = setup && FindLeadsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed; // the jobs filters belong to the jobs tab only
         if (!Finder.Busy) FindStatus.Text = Finder.OtherProcessScanning() ? T("A search is running in the background…", "Arka planda arama sürüyor…") : "";
 
         // Jobs
@@ -111,7 +111,9 @@ public partial class MainWindow
 
         // Workplaces
         var cq = CompanySearch.Text.Trim();
-        var emps = (CompanyFilter.SelectedIndex switch
+        // Typing a name searches every workplace: "with open jobs" must not hide the one being looked for.
+        var filter = CompanyFilter.SelectedIndex == 0 && cq.Length > 0 ? 1 : CompanyFilter.SelectedIndex;
+        var emps = (filter switch
         {
             1 => d.Employers.Where(e => !e.Ignored),
             2 => d.Employers.Where(e => !e.Ignored && e.CareerUrls.Count > 0),
