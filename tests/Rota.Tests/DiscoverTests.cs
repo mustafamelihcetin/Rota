@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Rota.Discover;
 
 namespace Rota.Tests;
@@ -137,5 +137,14 @@ public class DiscoverTests
             Assert.All(l, d => Assert.InRange(d.Lat, 35.5, 42.5));
         }
         Assert.Contains(Regions.BuiltIn("Tekirdağ"), d => d.Name == "Muratlı");
+    }
+
+    [Fact]
+    public void Page_sentences_and_job_boards_are_not_company_jobs()
+    {
+        Assert.False(Careers.LooksLikeJobTitle("Bankamız bilgi teknolojileri uygulama geliştirme ekiplerindeki ilanları inceleyin"));
+        Assert.True(Careers.LooksLikeJobTitle("Yazılım Uzmanı"));
+        Assert.True(Careers.LooksLikeJobTitle("Bilgi İşlem Sorumlusu"));
+        Assert.True(Careers.IsBoardOrSocial("https://www.linkedin.com/company/acme/jobs/"));
     }
 }

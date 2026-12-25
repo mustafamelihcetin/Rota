@@ -1,4 +1,4 @@
-namespace Rota.Discover;
+﻿namespace Rota.Discover;
 
 public sealed record ScanProgress(string Step, int Done, int Total, string Detail);
 
@@ -397,8 +397,9 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
         }
         var sites = data.Employers.Where(e => e.Website.Length > 0).GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
         // A company-site lead must live on the company's own domain or its hiring system, not on a job aggregator.
-        bool Foreign(Lead l) => l.Source.StartsWith("Şirket sitesi") && sites.TryGetValue(l.EmployerId, out var w)
-                                && !Careers.SameSite(l.Url, w.Website) && !Careers.IsAts(l.Url) && !w.CareerUrls.Any(c => Text.Host(c) == Text.Host(l.Url));
+        foreach (var e in data.Employers) e.CareerUrls.RemoveAll(Careers.IsBoardOrSocial);
+        bool Foreign(Lead l) => l.Source.StartsWith("Şirket sitesi") && (Careers.IsBoardOrSocial(l.Url) || sites.TryGetValue(l.EmployerId, out var w)
+                                && !Careers.SameSite(l.Url, w.Website) && !Careers.IsAts(l.Url) && !w.CareerUrls.Any(c => Text.Host(c) == Text.Host(l.Url)));
         // Site chrome stored as a summary: when 3+ leads of one source start with the same words, that is the site's menu.
         foreach (var g in data.Leads.Where(l => l.Snippet.Length > 40).GroupBy(l => l.Source.Split(',')[0] + "|" + Text.Squash(l.Snippet)[..Math.Min(40, Text.Squash(l.Snippet).Length)]).Where(g => g.Count() >= 3))
             foreach (var l in g) l.Snippet = "";

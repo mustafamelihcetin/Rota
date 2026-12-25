@@ -1,4 +1,4 @@
-using AngleSharp.Dom;
+﻿using AngleSharp.Dom;
 
 namespace Rota.Discover;
 
@@ -60,6 +60,8 @@ public static class Careers
     public static async Task<CareerResult> ScanAsync(Employer emp, IFetcher fetcher, AvSettings s, CancellationToken ct, IJudge? judge = null)
     {
         var errors = "";
+        // A job board stored as the career page (a LinkedIn company page) lists other firms' jobs too: never read it as the company's own.
+        emp.CareerUrls.RemoveAll(IsBoardOrSocial);
         var careerUrls = new List<string>(emp.CareerUrls);
 
         // 1) Career pages: reuse what we found before (refreshed every 30 days), otherwise look from the home page.
@@ -76,7 +78,7 @@ public static class Careers
                 if (rendered.Ok) { home = rendered; doc = Html.Parse(home.Html); links = Html.Links(doc, home.Url); }
             }
             careerUrls = links
-                .Where(l => SameSite(l.Url, home.Url) || IsAts(l.Url))
+                .Where(l => (SameSite(l.Url, home.Url) || IsAts(l.Url)) && !IsBoardOrSocial(l.Url))
                 .Select(l => (l.Url, Score: LinkScore(l)))
                 .Where(x => x.Score >= 6)
                 .GroupBy(x => Text.NormalizeUrl(x.Url)).Select(g => g.OrderByDescending(x => x.Score).First())
@@ -300,6 +302,9 @@ public static class Careers
         // Bullet points and sentences from a posting's body are not titles.
         if (trimmed.Length == 0 || !char.IsLetterOrDigit(trimmed[0]) || trimmed[^1] is ',' or ';' or ':'
             || f.Contains("bilecek") || f.Contains(" sahip ") || f.Contains(" olan ") || f.Contains(" konularinda ")) return false;
+        // Sentences that speak to the reader ("Bankamızın ilanlarını inceleyin") are page text, not a job title.
+        if (f.Split(' ', StringSplitOptions.RemoveEmptyEntries) is var ws && ws.Any(w => w.EndsWith("iniz") || w.EndsWith("imiz") || w.Contains("imizin") || w.Contains("imizde")
+            || w.Contains("imizdeki") || w is "inceleyin" or "tiklayin" or "basvurun" or "edin" or "olun" or "bakin" or "katilin" or "gonderin" or "ulasin")) return false;
         return t.Length <= 90 && words <= 11 && JobWords.Any(f.Contains) && !NotJobs.Any(f.Contains) && !IsListingName(t);
     }
 
