@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -93,7 +93,7 @@ public partial class MainWindow
         };
         if (FindRemote.IsChecked != true) shown = shown.Where(l => !l.Remote);
         if (q.Length > 0) shown = shown.Where(l => l.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase) || l.Company.Contains(q, StringComparison.CurrentCultureIgnoreCase));
-        var list = shown.OrderByDescending(l => l.State == LeadState.Saved).ThenByDescending(l => l.State == LeadState.New).ThenByDescending(l => Finder.Match(l).Total).ThenByDescending(l => l.FirstSeen)
+        var list = shown.OrderByDescending(l => l.State == LeadState.Saved).ThenBy(l => l.Unsure).ThenByDescending(l => l.State == LeadState.New).ThenByDescending(l => Finder.Match(l).Total).ThenByDescending(l => l.FirstSeen)
                         .Select(l => new LeadVm(l, Finder.InRota(l, _s.Apps), Logos.For(l, d))).ToList();
         FindList.ItemsSource = list;
 
@@ -306,6 +306,10 @@ public partial class MainWindow
         public string FitTip => Finder.Match(L) is var m && m.Cv is { } cv
             ? T($"Your choices: %{m.Choice} · your CV: %{cv}. The CV only raises it.", $"Seçimlerine göre %{m.Choice} · CV'ne göre %{cv}. CV yalnız yükseltir, düşürmez.")
             : T($"From your choices in setup: %{m.Choice}.", $"Kurulumdaki seçimlerine göre %{m.Choice}.");
+        public Visibility UnsureVisible => L.Unsure && L.State is LeadState.New or LeadState.Seen ? Visibility.Visible : Visibility.Collapsed;
+        public string UnsureText => T("Maybe not a job", "Emin değil");
+        public string UnsureTip => T("Read off the company's page with no apply button or requirements. Hide it if it is not a job: after two, Rota stops guessing on that page.",
+            "Şirketin sayfasından okundu ama başvuru ya da aranan nitelik yok. İlan değilse gizle: aynı sayfadan iki kez gizlersen Rota o sayfada tahmin yapmayı bırakır.");
         public Visibility RotaVisible => Stage is null ? Visibility.Collapsed : Visibility.Visible;
         public string RotaText => Stage is { } s ? T("In Rota · ", "Rota'da · ") + StageText(s) : "";
         public List<string> Reasons => L.Reasons.Take(3).ToList();

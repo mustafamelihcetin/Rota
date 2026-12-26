@@ -55,6 +55,25 @@ public static class Careers
         return f.EndsWith(" ilanlari ") || f.Contains(" is ilanlari") || f.Contains(" acik is ilani") || f.Contains(" ilani bulundu");
     }
 
+    /// <summary>Pages whose guessed titles the user hid twice as "not for me": only clear postings are taken from them now.</summary>
+    public static HashSet<string> QuietPages { get; set; } = [];
+
+    private static readonly string[] PostingMarks =
+    [
+        " basvur", " nitelik", " is tanimi", " aranan", " son basvuru", " ozgecmis", " cv ", " ise alim", " tam zamanli", " yari zamanli",
+        " requirements", " qualifications", " responsibilities", " apply", " full time", " part time", " gorev tanimi", " is ilani", " acik pozisyon",
+    ];
+
+    /// <summary>A career-area page, or a page that reads like a posting (two or more posting words): its titles are real openings.</summary>
+    public static bool PostingEvidence(string pageUrl, string pageText)
+    {
+        var u = Text.Fold(Uri.UnescapeDataString(pageUrl).Replace('/', ' ').Replace('-', ' ').Replace('_', ' ')) + " ";
+        if (u.Contains(" kariyer") || u.Contains(" career") || u.Contains(" insan kaynak") || u.Contains(" ik ") || u.Contains(" jobs ") || u.Contains(" ilan")
+            || u.Contains(" pozisyon") || u.Contains(" is basvuru") || u.Contains(" vacanc")) return true;
+        var f = Text.Fold(pageText) + " ";
+        return PostingMarks.Count(f.Contains) >= 2;
+    }
+
     public static bool SameSite(string a, string b) => Text.Domain(a) == Text.Domain(b);
 
     public static async Task<CareerResult> ScanAsync(Employer emp, IFetcher fetcher, AvSettings s, CancellationToken ct, IJudge? judge = null)
@@ -200,6 +219,7 @@ public static class Careers
             if (twin.Snippet.Length == 0 && l.Snippet.Length > 0) twin.Snippet = l.Snippet;
             if (LooksLikePostingUrl(l.Url) && !LooksLikePostingUrl(twin.Url)) { twin.Url = l.Url; twin.Id = l.Id; }
             twin.Score = Math.Max(twin.Score, l.Score);
+            twin.Unsure &= l.Unsure; // one clear copy (a detail page) vouches for the job
         }
         return kept;
     }
@@ -265,6 +285,9 @@ public static class Careers
         // A page that states its workplace ("Lokasyon: Ankara") speaks for every title on it that names no place itself.
         var pagePlace = Boards.DeclaredPlace(Html.VisibleText(Html.Parse(doc.DocumentElement.OuterHtml), 12000));
         var pageFar = pagePlace is not null && Classifier.NearPlace(pagePlace, s) is null && !Classifier.IsRemote(pagePlace);
+        var sure = PostingEvidence(pageUrl, Html.VisibleText(doc, 12000));
+        // The user hid this page's guesses before: take only what reads as a posting.
+        if (!sure && QuietPages.Contains(Text.NormalizeUrl(pageUrl))) return list;
         foreach (var (t, url, context) in Html.TitleCandidates(doc, pageUrl))
         {
             var v = Classifier.Score(t, null, s);
@@ -281,7 +304,9 @@ public static class Careers
             if (IsServicePage(target) || (place is null && NamesAbroad(t + " " + target))) continue;
             // A group's worldwide career site (careers.unilever.com) lists every country: keep only a title that names a nearby place.
             if (place is null && !remote && emp.Website.Length > 0 && !SameSite(target, emp.Website) && !IsAts(target)) continue;
-            list.Add(Make(t, target, emp, place ?? (remote ? "Uzaktan" : ""), "", null, v, now, remote));
+            var guess = Make(t, target, emp, place ?? (remote ? "Uzaktan" : ""), "", null, v, now, remote);
+            guess.Unsure = !sure; guess.Page = pageUrl;
+            list.Add(guess);
             if (list.Count >= 12) break;
         }
         // A long list where no title names a nearby place is a global group's job board (all countries): keep none of it
@@ -297,7 +322,9 @@ public static class Careers
             // A posting page that names its workplace ("Lokasyon: Ankara") elsewhere is another branch's job.
             if (Boards.DeclaredPlace(body) is { } declared && Classifier.NearPlace(declared, s) is null && !Classifier.IsRemote(declared)) return list;
             var place = Boards.DeclaredPlace(body) is { } d2 ? Classifier.NearPlace(d2, s) : null;
-            list.Add(Make(linkText, pageUrl, emp, place ?? "", Text.Cut(body, 600), null, lv, now, false));
+            var fromLink = Make(linkText, pageUrl, emp, place ?? "", Text.Cut(body, 600), null, lv, now, false);
+            fromLink.Unsure = !sure; fromLink.Page = pageUrl;
+            list.Add(fromLink);
         }
         return Dedupe(list);
     }

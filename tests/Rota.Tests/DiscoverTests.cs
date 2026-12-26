@@ -156,4 +156,26 @@ public class DiscoverTests
         Assert.True(Careers.NamesAbroad("Assistant Manager https://careers.unilever.com/en/job/bengaluru/assistant-manager/1"));
         Assert.False(Careers.NamesAbroad("Bilgi İşlem Uzmanı https://cv.inoportal.com/optimed/IlanDetay/539/1"));
     }
+
+    [Fact]
+    public void A_guess_without_posting_signs_is_marked_unsure_and_learnt_pages_are_skipped()
+    {
+        var s = new AvSettings();
+        var emp = new Employer { Id = "x", Name = "Acme", Website = "https://acme.com.tr/" };
+        var plain = Html.Parse("<html><body><h3>Bilgi İşlem Sorumlusu</h3><p>Firmamız 1990'dan beri hizmet veriyor.</p></body></html>");
+        var lead = Assert.Single(Careers.Extract(plain, "https://acme.com.tr/", emp, s));
+        Assert.True(lead.Unsure);
+
+        var posting = Html.Parse("<html><body><h3>Bilgi İşlem Sorumlusu</h3><p>Aranan nitelikler: üniversite mezunu. Başvuru için formu doldurun.</p></body></html>");
+        Assert.False(Assert.Single(Careers.Extract(posting, "https://acme.com.tr/", emp, s)).Unsure);
+        Assert.False(Assert.Single(Careers.Extract(plain, "https://acme.com.tr/kariyer", emp, s)).Unsure);
+
+        Careers.QuietPages = [Text.NormalizeUrl("https://acme.com.tr/")];
+        try
+        {
+            Assert.Empty(Careers.Extract(plain, "https://acme.com.tr/", emp, s));
+            Assert.Single(Careers.Extract(posting, "https://acme.com.tr/", emp, s)); // clear postings still come
+        }
+        finally { Careers.QuietPages = []; }
+    }
 }

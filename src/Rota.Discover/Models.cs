@@ -55,6 +55,10 @@ public sealed class Lead
     public int? Fit { get; set; }
     /// <summary>Stage in Rota when the job is already there (Saved, Applied, …).</summary>
     public string RotaStage { get; set; } = "";
+    /// <summary>A title read off a company page with no sign of a posting (no "Başvur", no requirements, not a career page): may not be a job.</summary>
+    public bool Unsure { get; set; }
+    /// <summary>The company page the title was read from, so hiding its non-jobs teaches the scan to skip that page's guesses.</summary>
+    public string Page { get; set; } = "";
 }
 
 public sealed class SourceStatus

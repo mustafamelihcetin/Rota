@@ -41,6 +41,9 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
         Revalidate(data);
         try
         {
+            // Learnt from the user: a page whose guessed titles were hidden twice gives only clear postings from now on.
+            Careers.QuietPages = data.Leads.Where(l => l.Unsure && l.State == LeadState.Dismissed && l.Page.Length > 0)
+                .GroupBy(l => Text.NormalizeUrl(l.Page)).Where(g => g.Count() >= 2).Select(g => g.Key).ToHashSet();
             if (opt.Companies)
             {
                 await RefreshMapAsync(report, opt.ForceAll, ct);
@@ -360,12 +363,13 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
                 if (old.AiSaysIt is null && l.AiSaysIt is not null) { old.AiSaysIt = l.AiSaysIt; old.AiNote = l.AiNote; old.Score = l.Score; }
                 else if (old.AiSaysIt is null) old.Score = l.Score;
                 if (!old.Source.Contains(l.Source)) old.Source += ", " + l.Source;
+                old.Unsure &= l.Unsure; // seen clearly elsewhere (a board, its detail page): a real job
                 continue;
             }
             l.State = LeadState.New;
             data.Leads.Add(l);
             byId[l.Id] = l; byKey[Key(l)] = l;
-            if (l.Score >= S.MinScore) report.NewLeads.Add(l);
+            if (l.Score >= S.MinScore && !l.Unsure) report.NewLeads.Add(l);
             AddEmployerFromBoard(l, report);
         }
         // Housekeeping: drop dismissed leads after 90 days and silent unread ones after 60.

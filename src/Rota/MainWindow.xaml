@@ -534,6 +534,9 @@
                                                 <Border Style="{StaticResource Chip}" Visibility="{Binding FitVisible}" Background="{DynamicResource AccentSoft}" ToolTip="{Binding FitTip}">
                                                     <TextBlock Text="{Binding FitText}" Foreground="{DynamicResource Accent}" />
                                                 </Border>
+                                                <Border Style="{StaticResource Chip}" Visibility="{Binding UnsureVisible}" ToolTip="{Binding UnsureTip}">
+                                                    <TextBlock Text="{Binding UnsureText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontStyle="Italic" />
+                                                </Border>
                                                 <Border Style="{StaticResource Chip}" Visibility="{Binding RotaVisible}">
                                                     <TextBlock Text="{Binding RotaText}" />
                                                 </Border>
