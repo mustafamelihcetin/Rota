@@ -204,6 +204,28 @@ public static class Careers
         return kept;
     }
 
+    /// <summary>A page about what the firm sells ("/hizmetlerimiz/…", "/cozumlerimiz/…"): its headings are services, not jobs.</summary>
+    public static bool IsServicePage(string url)
+    {
+        var p = Text.Fold(Uri.UnescapeDataString(url).Replace('/', ' ').Replace('-', ' '));
+        return p.Contains(" hizmetlerimiz") || p.Contains(" cozumlerimiz") || p.Contains(" urunlerimiz") || p.Contains(" urunler ") || p.Contains(" products ")
+               || p.Contains(" services ") || p.Contains(" solutions ") || p.Contains(" politikalar");
+    }
+
+    private static readonly string[] Abroad =
+    [
+        " uk ", " ireland", " india", " bengaluru", " bangalore", " mumbai", " hyderabad", " pune", " london", " usa ", " united states",
+        " germany", " poland", " netherlands", " singapore", " dubai", " mexico", " brazil", " china", " philippines", " indonesia",
+        " vietnam", " thailand", " nigeria", " kenya", " egypt", " pakistan", " bangladesh", " argentina", " colombia", " canada", " australia",
+    ];
+
+    /// <summary>A job a global group posts for another country ("…/en/job/bengaluru/…", "Data Analyst – UK and Ireland").</summary>
+    public static bool NamesAbroad(string titleAndUrl)
+    {
+        var f = Text.Fold(Uri.UnescapeDataString(titleAndUrl).Replace('/', ' ').Replace('-', ' ').Replace('_', ' ')) + " ";
+        return Abroad.Any(f.Contains);
+    }
+
     private static bool LooksLikePostingUrl(string url)
     {
         var f = Text.Fold(Uri.UnescapeDataString(url).Replace('/', ' ').Replace('-', ' '));
@@ -232,6 +254,7 @@ public static class Careers
             if (v.Score < 25 || Classifier.IsForDisabled(p.Title + " " + p.Description)) continue;
             // A posting with a place far away (an ATS of a global group) is not for us.
             if (p.Location.Length > 0 && Classifier.NearPlace(p.Location, s) is null && !p.Remote && !Classifier.IsRemote(p.Location)) continue;
+            if (p.Location.Length == 0 && NamesAbroad(p.Title + " " + p.Url)) continue;
             var lead = Make(p.Title, p.Url, emp, p.Location, p.Description, p.Posted, v, now, p.Remote);
             lead.Logo = p.Logo;
             list.Add(lead);
@@ -255,6 +278,9 @@ public static class Careers
             if (place is null && !remote && (Boards.NamesProvince(card) || pageFar)) continue;
             place ??= pagePlace is not null ? Classifier.NearPlace(pagePlace, s) : null;
             var target = url is not null && (SameSite(url, pageUrl) || IsAts(url)) ? url : pageUrl;
+            if (IsServicePage(target) || (place is null && NamesAbroad(t + " " + target))) continue;
+            // A group's worldwide career site (careers.unilever.com) lists every country: keep only a title that names a nearby place.
+            if (place is null && !remote && emp.Website.Length > 0 && !SameSite(target, emp.Website) && !IsAts(target)) continue;
             list.Add(Make(t, target, emp, place ?? (remote ? "Uzaktan" : ""), "", null, v, now, remote));
             if (list.Count >= 12) break;
         }
@@ -305,6 +331,10 @@ public static class Careers
         // Sentences that speak to the reader ("Bankamızın ilanlarını inceleyin") are page text, not a job title.
         if (f.Split(' ', StringSplitOptions.RemoveEmptyEntries) is var ws && ws.Any(w => w.EndsWith("iniz") || w.EndsWith("imiz") || w.Contains("imizin") || w.Contains("imizde")
             || w.Contains("imizdeki") || w is "inceleyin" or "tiklayin" or "basvurun" or "edin" or "olun" or "bakin" or "katilin" or "gonderin" or "ulasin")) return false;
+        // A sentence ("… ilkelere uygunluğu esas alırız.") or a product list ("Ekmek miksleri, ekşi hamurlar, …") is not a title.
+        if ((trimmed[^1] == '.' && words >= 5) || trimmed.Count(ch => ch == ',') >= 2) return false;
+        // A service the firm sells ("Bilgi İşlem Danışmanlık", "BT Güvenliği Danışmanlığı") is not a job.
+        if (f.TrimEnd().EndsWith("danismanlik") || f.TrimEnd().EndsWith("danismanligi") || f.TrimEnd().EndsWith("hizmetleri") || f.TrimEnd().EndsWith("cozumleri")) return false;
         return t.Length <= 90 && words <= 11 && JobWords.Any(f.Contains) && !NotJobs.Any(f.Contains) && !IsListingName(t);
     }
 

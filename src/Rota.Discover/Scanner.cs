@@ -397,7 +397,11 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
         }
         var sites = data.Employers.Where(e => e.Website.Length > 0).GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
         // A company-site lead must live on the company's own domain or its hiring system, not on a job aggregator.
-        foreach (var e in data.Employers) e.CareerUrls.RemoveAll(Careers.IsBoardOrSocial);
+        foreach (var e in data.Employers)
+        {
+            e.CareerUrls.RemoveAll(Careers.IsBoardOrSocial);
+            if (e.Website.Length > 0 && SiteFinder.LooksLikeDirectory(e.Website)) { e.Website = ""; e.CareerUrls.Clear(); } // a parked or listing site, not the firm's
+        }
         bool Foreign(Lead l) => l.Source.StartsWith("Şirket sitesi") && (Careers.IsBoardOrSocial(l.Url) || sites.TryGetValue(l.EmployerId, out var w)
                                 && !Careers.SameSite(l.Url, w.Website) && !Careers.IsAts(l.Url) && !w.CareerUrls.Any(c => Text.Host(c) == Text.Host(l.Url)));
         // Site chrome stored as a summary: when 3+ leads of one source start with the same words, that is the site's menu.
@@ -411,7 +415,10 @@ public sealed class Scanner(AvData data, SmartFetcher fetcher, IJudge? judge, Ac
         return data.Leads.RemoveAll(l => l.State is LeadState.New or LeadState.Seen && l.AiSaysIt != true && (
             (global.Contains(l.EmployerId) && l.Source.StartsWith("Şirket sitesi")) ||
             Foreign(l) || Classifier.IsForDisabled($"{l.Title} {l.Company} {l.Snippet}") ||
-            Careers.IsListingName(l.Title)
+            Careers.IsListingName(l.Title) || (l.Source.StartsWith("Şirket sitesi") && Careers.IsServicePage(l.Url))
+            || (l.Source.StartsWith("Şirket sitesi") && !l.Remote && Classifier.NearPlace(l.Location, s) is null && Careers.NamesAbroad(l.Title + " " + l.Url))
+            || (l.Source.StartsWith("Şirket sitesi") && !l.Remote && Classifier.NearPlace(l.Location, s) is null
+                && sites.TryGetValue(l.EmployerId, out var ws) && !Careers.SameSite(l.Url, ws.Website) && !Careers.IsAts(l.Url))
             || (l.Source.StartsWith("Şirket sitesi") && !l.Reasons.Contains("Claude okudu") && !Careers.LooksLikeJobTitle(l.Title))
             || Classifier.Score(l.Title, null, s).Score < 25));
     }

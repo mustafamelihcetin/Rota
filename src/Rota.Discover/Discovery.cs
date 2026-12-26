@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -140,6 +140,8 @@ public static partial class SiteFinder
         "opencorporates", "zoominfo", "apollo.io", "rocketreach", "kompass", "europages", "made-in-china", "alibaba.", "tobb.org.tr",
         "osb.", "osbuk.", "sanayisitesi", "yelp.", "waze.", "openstreetmap.", "mapcarta", "cylex", "tr.kompass", "infobel", "firmalar",
         "isyerleri", "turkiye-firmalari", "neredekal", "evrimagaci", "sikayetvar", "eksisozluk",
+        // Domain sellers and parking pages: a name for sale, not the firm (their own "careers" page is theirs).
+        "brandbucket.", "sedo.", "dan.com", "afternic.", "hugedomains.", "godaddy.", "squadhelp.", "atom.com", "parkingcrew.", "bodis.",
     ];
 
     private static readonly HashSet<string> Generic =

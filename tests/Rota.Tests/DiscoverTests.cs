@@ -146,5 +146,14 @@ public class DiscoverTests
         Assert.True(Careers.LooksLikeJobTitle("Yazılım Uzmanı"));
         Assert.True(Careers.LooksLikeJobTitle("Bilgi İşlem Sorumlusu"));
         Assert.True(Careers.IsBoardOrSocial("https://www.linkedin.com/company/acme/jobs/"));
+        Assert.False(Careers.LooksLikeJobTitle("Yapay zekâ kullanımında şeffaflık, sorumluluk ve etik ilkelere uygunluğu esas alırız."));
+        Assert.False(Careers.LooksLikeJobTitle("Ekmek miksleri, ekmek geliştiriciler, ekşi hamurlar, donuk teknoloji"));
+        Assert.False(Careers.LooksLikeJobTitle("Bilgi İşlem Danışmanlık"));
+        Assert.True(Careers.LooksLikeJobTitle("Bilgi İşlem Danışmanı"));
+        Assert.True(Careers.IsServicePage("https://www.acme.com.tr/tr/hizmetlerimiz/bilgi-islem-danismanlik/"));
+        Assert.False(Careers.IsServicePage("https://www.vakifbank.com.tr/tr/bankamiz/hakkimizda/insan-kaynaklari/kariyer"));
+        Assert.True(Careers.IsBoardOrSocial("https://www.brandbucket.com/careers"));
+        Assert.True(Careers.NamesAbroad("Assistant Manager https://careers.unilever.com/en/job/bengaluru/assistant-manager/1"));
+        Assert.False(Careers.NamesAbroad("Bilgi İşlem Uzmanı https://cv.inoportal.com/optimed/IlanDetay/539/1"));
     }
 }
