@@ -14,7 +14,7 @@
     <AssemblyName Condition="'$(Dev)' == 'true'">RotaDev</AssemblyName>
     <Product>$(AssemblyName)</Product>
     <Description>A private, local-first job application tracker</Description>
-    <Version>0.2.3</Version>
+    <Version>0.3.1</Version>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>

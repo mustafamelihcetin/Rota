@@ -41,11 +41,11 @@ public partial class App : Application
     {
         var dark = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0;
         System.Windows.Media.Color C(string hex) => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
-        Resources["Accent"] = new System.Windows.Media.SolidColorBrush(C(dark ? "#B9A3FF" : "#4B2FB0"));
-        Resources["AccentSoft"] = new System.Windows.Media.SolidColorBrush(C(dark ? "#33B9A3FF" : "#1F4B2FB0"));
+        Resources["Accent"] = new System.Windows.Media.SolidColorBrush(C(dark ? "#B9A3FF" : "#7040C0"));
+        Resources["AccentSoft"] = new System.Windows.Media.SolidColorBrush(C(dark ? "#33B9A3FF" : "#1F7040C0"));
         Resources["OnAccent"] = new System.Windows.Media.SolidColorBrush(C(dark ? "#1E1250" : "#FFFFFF"));
         // Windows' own controls (check boxes, toggles, selection) take Rota's violet too, not the system colour.
-        var fill = C(dark ? "#B9A3FF" : "#4B2FB0");
+        var fill = C(dark ? "#B9A3FF" : "#7040C0");
         foreach (var k in new[] { "AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush", "AccentTextFillColorPrimaryBrush", "AccentTextFillColorSecondaryBrush" })
             Resources[k] = new System.Windows.Media.SolidColorBrush(fill) { Opacity = k.Contains("Secondary") ? 0.9 : k.Contains("Tertiary") ? 0.8 : 1 };
         foreach (var k in new[] { "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed",

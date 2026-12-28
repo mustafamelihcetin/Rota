@@ -1,7 +1,7 @@
 ﻿# Publishes self-contained Rota (no .NET install needed) and builds the installer.
 # -Dev builds "Rota Dev" instead: a separate app next to the released one. Output: artifacts\dev\Rota-Dev-Setup.exe
 # Output: artifacts\Rota-Setup-<version>.exe
-param([string]$Version = "0.3.0", [string]$Iscc = "", [switch]$Dev)
+param([string]$Version = "0.3.1", [string]$Iscc = "", [switch]$Dev)
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
 $pub = Join-Path $root $(if ($Dev) { "artifacts\dev\publish" } else { "artifacts\publish" })
